@@ -1,0 +1,96 @@
+# Future Enhancements
+
+Items deliberately left out of the 4-hour build. Each one has a reason it was deferred and a sketch of how it would fit the current design, so nothing here requires a rewrite.
+
+---
+
+## 1. Notifications (in-app + email)
+
+**Why deferred:** Not requested in the brief. The caseload already shows what needs attention through computed flags (unread repairer messages, SLA overdue).
+
+**Triggers**
+- Claim assigned or reassigned to an adjuster
+- Repairer replied to a message
+- Claim approaching or past its SLA due date
+- Status changed by someone other than the assignee (e.g. a supervisor)
+
+**Design**
+- **Transactional outbox:** the business change and an `OutboxMessage` row are written in the same DB transaction, so no event is lost if the process crashes.
+- **Background worker** (`BackgroundService`) reads the outbox and creates `Notification` rows, then sends them through channels:
+  - In-app: polling `GET /api/v1/notifications/unread-count` first, SignalR push later
+  - Email: through an `IEmailSender` (SMTP / SendGrid), with a digest option so adjusters aren't flooded
+- **User preferences:** per-trigger channel choice (in-app only, email, both, off).
+- **Retries** with backoff, and a `Failed` state that can be inspected.
+
+**API sketch**
+```
+GET   /api/v1/notifications?unreadOnly=true
+PATCH /api/v1/notifications/{id}/read
+GET   /api/v1/notifications/preferences
+PUT   /api/v1/notifications/preferences
+```
+
+---
+
+## 2. Reporting (async generation, notify when ready)
+
+**Why deferred:** Not in the brief. Reports over large claim volumes are slow and shouldn't block a request.
+
+**Example reports**
+- Adjuster caseload and SLA performance (per market, per adjuster)
+- Claims aging (open > 30 / 60 / 90 days)
+- Status funnel and average time in each status
+- Repairer response times
+
+**Design: the async request–reply pattern**
+1. `POST /api/v1/reports { type, filters, format }` → **`202 Accepted`** with `Location: /api/v1/reports/{jobId}`
+2. A worker generates the file (CSV / XLSX / PDF) and stores it.
+3. `GET /api/v1/reports/{jobId}` → `{ status: Queued | Running | Completed | Failed, downloadUrl? }`
+4. When the report is finished, the user gets an **email and/or in-app notification** with a link (this reuses the notifications pipeline in §1).
+5. Scheduled reports (e.g. weekly SLA summary to supervisors) use the same worker, triggered by a schedule.
+
+Reports read from a **read replica or reporting views** so they don't load the transactional database.
+
+---
+
+## 3. Async delivery of repairer messages
+
+**Current state:** Messages are saved and marked `Sent` synchronously (decision: keep the build simple).
+
+**Future:** Save as `Pending` → the outbox worker delivers it through `IRepairerGateway` to the partner's API or email → `Sent` / `Failed`, with retries. Inbound replies arrive through a webhook (`POST /api/v1/integrations/repairers/messages`) authenticated per partner.
+
+---
+
+## 4. SLA monitoring job
+
+A scheduled job that flags claims approaching their SLA and raises notifications (§1). Today SLA status is computed at query time.
+
+SLA rules per **market** and **loss type** (e.g. motor claims in market X must be acknowledged within 24h) would move from config into a table.
+
+---
+
+## 5. Claim lifecycle extensions
+
+- **Reopening a claim:** `Closed → UnderReview`, supervisor-only, reason required.
+- **Payments and reserves:** reserve history, payment approval limits per adjuster, payment status.
+- **Fraud indicators:** rule-based flags (late notification, recent policy inception, repeat claimant).
+
+---
+
+## 6. Security hardening
+
+- Refresh tokens with rotation, or a move to httpOnly cookie auth with CSRF protection
+- External identity provider (Entra ID / Keycloak) with SSO
+- Field-level audit (who changed which field, old value → new value)
+- Per-market data access rules (an adjuster sees only their markets' claims)
+- Virus scanning of uploaded documents before they become downloadable
+
+---
+
+## 7. Platform and scale
+
+- **Document storage:** move from local disk to blob storage (Azure Blob / S3) behind the existing `IFileStorage` interface.
+- **Message broker:** replace the in-process outbox worker with RabbitMQ / Azure Service Bus when more than one service consumes events.
+- **Service extraction:** the modular-monolith boundaries (Claims, Documents, Messaging, Identity) are where Messaging or Notifications could be split out first.
+- **Search:** full-text search over claims, notes and messages.
+- **Localisation:** UI translations, plus per-market date, number and currency formatting.
