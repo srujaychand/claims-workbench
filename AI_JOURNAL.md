@@ -173,3 +173,27 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **AI proposed:** Conventional Commits subject (`type(scope): imperative summary`, ≤ 72 chars), blank line, then 2–6 bullets: what changed, why (rule/journal link), contract/journal impact, how it was verified, known gaps. Added to `CLAUDE.md` §11 with an example.
 
 **I decided:** Accepted. Committed on its own before the backend skeleton so every code commit follows it.
+
+---
+
+## 2026-12-06 23:55 — Step 2: backend skeleton
+
+**Asked:** Build step 2 (solution, API + test projects, docker-compose, config, `/health`, ProblemDetails, trace ID + logging middleware).
+
+**AI did / proposed:**
+- `backend/ClaimsWorkbench.slnx` (the .NET 10 default solution format), `ClaimsWorkbench.Api` (controllers) and `ClaimsWorkbench.Tests` (xUnit). Template samples removed.
+- **New dependencies (named per §0.4):**
+  - `Npgsql.EntityFrameworkCore.PostgreSQL` **10.0.4**: the EF Core provider from the agreed stack. Pinned, because the latest (11.0.0) targets .NET 11 only.
+  - `Scalar.AspNetCore`: API reference UI in Development. The alternative was Swashbuckle Swagger UI, which .NET 9+ templates no longer include. Scalar works directly with the built-in OpenAPI document.
+  - **Not added:** a health-check NuGet package. `/health` uses a 10-line `IHealthCheck` calling `Database.CanConnectAsync()`.
+- **Trace ID: pushed back on an inconsistency in the contract.** CLAUDE.md §8a says `X-Trace-Id` and ProblemDetails `traceId` carry the *same* W3C trace ID, and the UI shows "Reference: 4bf92f35…". But the contract examples showed `"00-…-01"`, which is ASP.NET's default `Activity.Id` (the full `traceparent`, not the trace ID). The AI set `traceId` to the 32-hex `TraceId` everywhere and fixed the contract examples in the same commit.
+- TraceId/SpanId already land in every log scope via the built-in `ActivityTrackingOptions`, so the middleware doesn't add them again. The **`UserId` scope is added in step 5**, once authentication exists. The per-request summary line already reads `UserId` from the principal.
+- Request summary middleware runs after routing, so it logs the **route template**. Levels: Info / Warning (401, 403, 409, 422) / Error (5xx).
+- 5xx ProblemDetails are forced to a generic title/detail in every environment, so exception text can't leak.
+- Dev runs **HTTP only on port 5080** (no HTTPS redirect) to keep the Angular proxy/CORS setup simple. TLS would sit at the ingress in a real deployment.
+- CORS exposes `ETag`, `Location` and `X-Trace-Id` so Angular can read them.
+- JWT settings sit in config now (empty in `appsettings.json`, dev key in `appsettings.Development.json`, labelled dev-only). They're wired up in step 5.
+
+**Environment note:** Colima's Docker works, but the `docker compose` CLI plugin isn't installed. The DB for this step was started with an equivalent `docker run` using the same image, credentials and volume name.
+
+**Verified:** `dotnet build` (0 warnings), `dotnet test` (no tests yet; state machine tests come in step 4). `/health` → 200 with DB up. Unknown route → 404 `application/problem+json` with `traceId` matching `X-Trace-Id`. An incoming `traceparent` is honoured. `/openapi/v1.json` and `/scalar/v1` → 200. Logs are JSON with TraceId in scope.

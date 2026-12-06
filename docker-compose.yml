@@ -1,0 +1,21 @@
+# Local development database. Credentials are DEV-ONLY and match appsettings.Development.json.
+services:
+  postgres:
+    image: postgres:17
+    container_name: claims-workbench-db
+    environment:
+      POSTGRES_DB: claims_workbench
+      POSTGRES_USER: claims
+      POSTGRES_PASSWORD: claims_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - claims-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claims -d claims_workbench"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  claims-db-data:

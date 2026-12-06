@@ -42,7 +42,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
   "title": "One or more validation errors occurred.",
   "status": 400,
   "errors": { "vehicleRegistration": ["Vehicle registration is required for motor claims."] },
-  "traceId": "00-8f3c…-01"
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
 }
 ```
 
@@ -52,7 +52,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
   "title": "Claim not assigned to you",
   "status": 403,
   "detail": "Claim CLM-UK-2026-000317 is assigned to another adjuster.",
-  "traceId": "00-…"
+  "traceId": "4bf92f35…"
 }
 ```
 
@@ -63,7 +63,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
   "status": 409,
   "detail": "Reload the claim and try again.",
   "currentVersion": 8,
-  "traceId": "00-…"
+  "traceId": "4bf92f35…"
 }
 ```
 
@@ -74,7 +74,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
   "status": 422,
   "detail": "Cannot move claim from 'UnderReview' to 'Settled'.",
   "allowedTransitions": ["AwaitingInfo", "Approved", "Declined"],
-  "traceId": "00-…"
+  "traceId": "4bf92f35…"
 }
 ```
 
