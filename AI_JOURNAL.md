@@ -85,3 +85,55 @@ Times are IST (UTC+05:30). Time box: 4 hours.
 - **Deferred:** see `docs/FUTURE.md`.
 
 **Next:** Write `CLAUDE.md` (rules for AI) and `docs/api-contract.md` as the first commits.
+
+---
+
+## 2026-12-06 23:10 — Repo set up; CLAUDE.md drafted
+
+**Asked:** Create the project, initialise the repo, then write `CLAUDE.md` and the contract.
+
+**AI did:** Initialised git, made the first commits (structure; journal + FUTURE.md), drafted `CLAUDE.md` covering scope, architecture, domain/state-machine rules, data, API, security, frontend, testing, git and journal rules, and a definition of done.
+
+**Process note — I stopped the AI mid-task.** I interrupted before it wrote the contract and asked to review it first. Writing the contract once, after review, is cheaper than rewriting it. From here on, design docs are reviewed in chat before they're written.
+
+---
+
+## 2026-12-06 23:21 — Contract review
+
+**AI proposed three changes from earlier discussion:**
+
+| Change | AI reasoning | I decided |
+|---|---|---|
+| Another adjuster's claim → `404` instead of `403` | A 403 confirms the claim exists, so IDs could be probed | **`403` with a clear message** — **Overrode AI** |
+| `PUT /claims/{id}` instead of `PATCH` | Partial updates in .NET can't easily tell "not sent" from "null" | Accepted |
+| No "last activity" column on Claim | With `xmin` as the version, child inserts would cause false 409s | Accepted |
+
+**Why I overrode the 404:** Users are internal adjusters. Knowing a claim exists but belongs to someone else is useful (e.g. "who has this one?") and not a meaningful leak inside the company. A clear 403 message is more helpful.
+
+**Also decided:**
+- Claim creation stays out: claims come from a separate first-notice-of-loss system and are seeded.
+- Keep a **development-only** endpoint to simulate a repairer reply, for the demo.
+- Six assumed markets: UK, IE, IN, AE, SG, AU (brief doesn't name them).
+
+**I asked for:** estimated *and* approved amount in the caseload list.
+
+**AI pushed back on how:** approving a payout is a decision, not a form edit. So `approvedAmount` is set **only** by the `→ Approved` transition (required there, > 0, ≤ coverage limit), recorded in the timeline, never editable via `PUT`. Excess shown separately: approved − excess = net payable, display only.
+
+**I asked:** Does claim detail repeat the list fields, or use foreign keys?
+
+**AI explained:** Detail is a **superset** of the list item (`ClaimDetail extends ClaimListItem`) with related data embedded as small objects (`assignedAdjuster: {id, name}`, `policy: {...}`), not bare foreign keys. The database is normalised; the API is shaped per screen. Rejected alternatives: detail-only extras merged client-side (breaks on deep links, stale data); bare IDs fetched separately (more requests and endpoints).
+
+**I decided:** Accepted all three.
+
+---
+
+## 2026-12-06 23:25 — API contract v1 written
+
+`docs/api-contract.md` written in one pass after review, before any code. Covers conventions, status codes with ProblemDetails examples, the role/authorisation matrix, enums, markets with currency and SLA days, the state machine, shared shapes and every endpoint with request/response examples and rules.
+
+Small additions made while writing (flagged for review):
+- `closedAt` on the claim, so `daysOpen` stops counting at closure.
+- Assigning requires the adjuster to cover the claim's market; messaging requires the repairer to be in the claim's market.
+- Edits, uploads and outbound messages are blocked on `Closed` claims (`422`); notes are always allowed. `PUT` is also blocked on `Settled`.
+- `GET /adjusters` includes `openClaimCount` to help supervisors balance workload when reassigning.
+- Closed claims are hidden from the caseload unless the `status` filter asks for them.
