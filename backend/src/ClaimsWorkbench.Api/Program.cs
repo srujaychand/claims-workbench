@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
 using ClaimsWorkbench.Api.Common.Errors;
 using ClaimsWorkbench.Api.Common.Logging;
+using ClaimsWorkbench.Api.Domain;
 using ClaimsWorkbench.Api.Infrastructure;
+using ClaimsWorkbench.Api.Infrastructure.Seed;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -30,6 +33,15 @@ var connectionString = builder.Configuration.GetConnectionString("Claims")
 builder.Services.AddDbContext<ClaimsDbContext>(o => o.UseNpgsql(connectionString));
 // Note: EnableSensitiveDataLogging is deliberately never called (CLAUDE.md §8a).
 
+// Identity data model (users, roles, password hashing). JWT login is added in build step 5.
+builder.Services
+    .AddIdentityCore<AppUser>()
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<ClaimsDbContext>();
+
+builder.Services.AddSingleton(MarketCatalog.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped<DevDataSeeder>();
+
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 const string AngularCorsPolicy = "Angular";
@@ -42,6 +54,11 @@ builder.Services.AddCors(o => o.AddPolicy(AngularCorsPolicy, p => p
 
 // ---- Pipeline ----
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    await DevDataSeeder.RunAsync(app.Services);   // migrations + seed, Development only (CLAUDE.md §6)
+}
 
 app.UseMiddleware<TraceIdMiddleware>();   // X-Trace-Id on every response, errors included
 app.UseExceptionHandler();                // unhandled → generic 500 ProblemDetails, detail in the log only

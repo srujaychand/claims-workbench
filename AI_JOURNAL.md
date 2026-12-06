@@ -218,3 +218,18 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **I decided:** Use one naming pattern everywhere: `<verb>By` / `<verb>At`. The activity field is now **`createdBy`** (pairs with `createdAt`). **Contract updated** (`actor` → `createdBy`, convention noted in §5.3).
 
 **AI mistake caught during review:** A global "omit nulls" JSON setting dropped `"fromAdjuster": null` from `Assigned` activities, but the contract says `UserRef | null`. Nulls are now written, and only `reason`/`approvedAmount` (optional in the contract) are left out.
+
+---
+
+## 2026-12-07 00:25 — Step 3b: market configuration and development seed data
+
+**AI did:**
+- Market currency and SLA days live in the `Markets` config section, loaded into `MarketCatalog`. It fails fast at startup if a market is missing, and `SlaDueDate` is computed from it (CLAUDE.md §5).
+- `DevDataSeeder` runs **in Development only**: applies migrations, then seeds once (skips if users exist). It seeds 2 supervisors, 4 adjusters (password-hashed through Identity's `UserManager`; dev password in the README), 8 repairers, 20 policies (2 expired → "not covered" warnings) and 40 claims (5 per status, every market × loss type).
+- Data is deterministic (derived from the row index) but **dated relative to now**, so there are always SLA-overdue and due-soon claims whenever the reviewer runs it.
+- Each claim's timeline matches its status (Created → Assigned → transitions with reasons and approved amounts), plus notes and repairer threads, some unread.
+- No seeded documents: there would be no files on disk behind them.
+
+**AI mistake caught during review:** All seeded `Closed` claims took the Declined path, because the alternation used `i % 2` and every Closed index is odd. It now alternates on `i / 8`, giving a mix of settled and declined closures.
+
+**Verified:** checked in psql: 5 claims per status, all 6 markets × both loss types, 8 SLA-overdue, 2 due within 48h, 4 not covered, 10 unread inbound messages, approved amounts only on Approved/Settled/settled-Closed claims, `"fromAdjuster": null` written on first assignment. README emails match the seeded users.

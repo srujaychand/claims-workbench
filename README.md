@@ -7,6 +7,27 @@ A unified workbench for claims adjusters to manage their caseload, review claim 
 
 > Run instructions will be added once the backend and frontend are scaffolded.
 
+## Development seed accounts
+
+In Development the API applies migrations and seeds demo data on startup. **These passwords are for local development only.**
+
+All accounts use the password `DevOnly-Pass1!`.
+
+| Name | Email | Role | Markets |
+|---|---|---|---|
+| Sarah Mitchell | sarah.mitchell@protectyou.example | Supervisor | all |
+| Rahul Verma | rahul.verma@protectyou.example | Supervisor | all |
+| Priya Sharma | priya.sharma@protectyou.example | Adjuster | UK, IE, IN |
+| Ahmed Al-Mansouri | ahmed.almansouri@protectyou.example | Adjuster | AE, IN |
+| Wei Ling Tan | wei.ling.tan@protectyou.example | Adjuster | SG, AU |
+| Liam Walker | liam.walker@protectyou.example | Adjuster | AU, UK, IE |
+
+Seed data also includes 8 repairers, 20 policies (2 expired, so some claims show the "loss date not covered" warning) and 40 claims spread across every status, market and loss type, with SLA-overdue claims and unread repairer replies. To reseed from scratch:
+
+```bash
+cd backend && dotnet ef database drop -f --project src/ClaimsWorkbench.Api
+```
+
 ## Documentation
 
 | File | Purpose |
