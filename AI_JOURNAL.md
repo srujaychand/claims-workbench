@@ -137,3 +137,29 @@ Small additions made while writing (flagged for review):
 - Edits, uploads and outbound messages are blocked on `Closed` claims (`422`); notes are always allowed. `PUT` is also blocked on `Settled`.
 - `GET /adjusters` includes `openClaimCount` to help supervisors balance workload when reassigning.
 - Closed claims are hidden from the caseload unless the `status` filter asks for them.
+
+**I decided:** Accepted all five.
+
+---
+
+## 2026-12-06 23:29 — Logging and tracing strategy
+
+**I asked for:** a logging strategy that redacts PII and uses one trace/correlation ID throughout, to make bugs traceable.
+
+**AI pushed back on:**
+- **Redaction as the main strategy.** Scrubbing after the fact always misses something (a name inside a note). The primary rule is *don't log PII at all*: log IDs, never names, contact details, bodies or tokens. Masking is only a safety net.
+- **A custom correlation-ID header.** ASP.NET Core already gives every request a W3C trace ID, which tracing tools understand. Use it everywhere instead of inventing one.
+
+**AI proposed:** the trace ID in every log line (via scope), an `X-Trace-Id` response header, `traceId` in every error, and Angular showing "Reference: …" on errors. Request summary logs use the route *template*. EF sensitive-data logging always off. Logs (operations) kept separate from the claim timeline (business audit).
+
+| Option | AI recommended | I decided |
+|---|---|---|
+| Logging library | (a) Built-in logging + JSON console | **(a)** |
+
+Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md` as upgrades.
+
+---
+
+## 2026-12-06 23:32 — Moving the build to my laptop
+
+**Decided:** Build on my own machine with Claude Code, not in the chat's cloud workspace. AI wrote `docs/HANDOFF.md` (state, decision summary, step-by-step build plan with time budget, kickoff prompt) so a fresh Claude Code session starts with full context. `CLAUDE.md` points to it.
