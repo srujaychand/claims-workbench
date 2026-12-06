@@ -1,5 +1,7 @@
 # CLAUDE.md — Rules for AI assistance on the Claims Workbench
 
+> **New session? Read `docs/HANDOFF.md` first** for current state and the build plan.
+
 These rules are **binding** for any AI assistant working in this repository. If a request conflicts with a rule here, say so and ask before proceeding. Do not silently break a rule.
 
 ---
@@ -165,6 +167,34 @@ docs/
 - **Document uploads:** max 10 MB; allow-list of `application/pdf`, `image/jpeg`, `image/png`; check the extension as well as the content type. **Store files under a generated name** (GUID), never the user's file name (prevents path traversal). Downloads use `Content-Disposition: attachment`.
 - CORS is limited to the Angular dev origin.
 - Frontend: token kept in memory and sessionStorage (trade-off recorded in the journal). Never log tokens.
+
+---
+
+## 8a. Logging and tracing rules
+
+**Principle: don't put PII into logs in the first place.** Masking is only a safety net.
+
+- **Library:** built-in `Microsoft.Extensions.Logging` with the **JSON console** formatter and scopes enabled. No Serilog (decision in the journal).
+- **Log IDs, not people.** Allowed: `ClaimId`, `ClaimNumber`, `UserId`, `RepairerId`, `DocumentId`, statuses, counts, durations.
+- **Never log:** names, emails, phone numbers, addresses, vehicle registrations, request/response bodies, passwords, JWTs or `Authorization` headers, note text, message bodies, document contents or original file names.
+- **Structured templates only:** `logger.LogInformation("Claim {ClaimId} moved {From} -> {To}", …)`. No string interpolation or concatenation in log calls. Prefer source-generated `[LoggerMessage]` methods for business events.
+- **Masking helper** (`Common/Logging/Pii.cs`) for the rare unavoidable case, e.g. a failed login logs `p***@protectyou.example`.
+- **EF Core:** `EnableSensitiveDataLogging` is **never** turned on, in any environment. SQL command logging only in Development.
+
+**One trace ID end to end**
+- Use the built-in W3C trace ID (`Activity.Current.TraceId`). **Do not invent a custom correlation-ID scheme.** An incoming `traceparent` header is honoured automatically.
+- Middleware adds a log scope with `TraceId` and, once authenticated, `UserId`. Claim endpoints add `ClaimId` to the scope.
+- Every response carries an **`X-Trace-Id`** header. Every ProblemDetails includes `traceId` (the same value).
+- Angular shows the trace ID on error messages ("Reference: 4bf92f35…") so users can report it.
+
+**Levels**
+| Level | Use for |
+|---|---|
+| Information | One summary line per request: method, **route template** (not the raw URL), status, duration ms, `UserId`, `TraceId`. Business events by ID: status changed, assigned, document uploaded, message sent |
+| Warning | 401, 403, 409, 422 responses; failed login (masked email) |
+| Error | Unhandled exceptions, with full exception detail **in the log only**. The client gets a generic 500 ProblemDetails with `traceId` |
+
+**Logs ≠ audit.** The claim timeline (`ClaimActivity`) is the business audit record; logs are for operations and debugging. Don't use one in place of the other.
 
 ---
 

@@ -18,6 +18,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
 | Paging | Query `page` (from 1, default 1) and `pageSize` (default 20, max 100). Response: `{ items, page, pageSize, totalCount }` |
 | Concurrency | `GET /claims/{id}` returns `ETag: "<version>"`. Requests that change the claim row require `If-Match: "<version>"` |
 | Errors | ProblemDetails (RFC 9457), always with `traceId` |
+| Tracing | Every response carries `X-Trace-Id: <W3C trace id>`, the same value as `traceId` in errors and in server logs. An incoming `traceparent` header is honoured |
 
 ### Status codes
 

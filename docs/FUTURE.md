@@ -87,7 +87,19 @@ SLA rules per **market** and **loss type** (e.g. motor claims in market X must b
 
 ---
 
-## 7. Platform and scale
+## 7. Observability
+
+**Current state:** structured JSON logs to the console, one W3C trace ID per request (in logs, the `X-Trace-Id` header and error responses), PII kept out of logs by rule.
+
+**Future:**
+- **OpenTelemetry** export of logs, traces and metrics to a backend (Azure Monitor / Grafana / Elastic), so a trace ID can be searched across services.
+- **`Microsoft.Extensions.Compliance.Redaction`:** tag DTO and entity fields with data classifications (e.g. `[PersonalData]`) so they're redacted automatically wherever they're logged. That turns the "don't log PII" rule into an enforced one.
+- Frontend error reporting that sends the trace ID with client-side errors.
+- Dashboards and alerts: error rate, p95 latency, 409 conflict rate, failed logins.
+
+---
+
+## 8. Platform and scale
 
 - **Document storage:** move from local disk to blob storage (Azure Blob / S3) behind the existing `IFileStorage` interface.
 - **Message broker:** replace the in-process outbox worker with RabbitMQ / Azure Service Bus when more than one service consumes events.
