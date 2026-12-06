@@ -197,3 +197,24 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **Environment note:** Colima's Docker works, but the `docker compose` CLI plugin isn't installed. The DB for this step was started with an equivalent `docker run` using the same image, credentials and volume name.
 
 **Verified:** `dotnet build` (0 warnings), `dotnet test` (no tests yet; state machine tests come in step 4). `/health` → 200 with DB up. Unknown route → 404 `application/problem+json` with `traceId` matching `X-Trace-Id`. An incoming `traceparent` is honoured. `/openapi/v1.json` and `/scalar/v1` → 200. Logs are JSON with TraceId in scope.
+
+---
+
+## 2026-12-07 00:20 — Step 3a: domain model, EF Core and first migration
+
+**Asked:** Build step 3 (domain entities, EF configuration, first migration, seed data). Committed in two parts (model, then seed) per the module-by-module commit rule.
+
+**AI proposed / did:**
+- **Moved the Identity data model forward from step 5.** Claims, activities, documents and messages reference users by foreign key. If the Identity tables arrived in step 5, the first migration would be rewritten straight away. `ClaimsDbContext` now extends `IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>`. **JWT login, `/auth/me` and access checks remain step 5.**
+- **New dependencies (§0.4):** `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.15 (Identity, from the agreed stack) and `Microsoft.EntityFrameworkCore.Design` 10.0.15 (needed to generate migrations; private asset, not shipped). `dotnet-ef` 10.0.15 is installed as a **local tool** (`backend/dotnet-tools.json`) so a reviewer gets the same version with `dotnet tool restore`.
+- **Money:** each claim and policy stores its ISO currency **once** (it never changes, per the contract), with `decimal(18,2)` amounts. DTOs map these to `{ amount, currency }`. The alternative, a currency column per amount, would allow mismatched currencies on one claim.
+- Enums stored as strings by convention. `AppUser.Markets` is a PostgreSQL `text[]`, so "adjuster covers market" is a simple array check. `Claim.Version` maps to `xmin`. Indexes for the caseload query (`AssignedAdjusterId, Status`), the default sort (`SlaDueDate`) and child lookups.
+- Activity `data` is stored as `jsonb` and built in one place (`Domain/ActivityFactory.cs`), so the seeder and later services produce identical shapes.
+
+**I asked:** "What is actor here? Can we use the same name for the same use case?"
+
+**AI explained:** "actor" was the user who performed a timeline action. The same idea is called `uploadedBy` on documents and `sentBy` on messages.
+
+**I decided:** Use one naming pattern everywhere: `<verb>By` / `<verb>At`. The activity field is now **`createdBy`** (pairs with `createdAt`). **Contract updated** (`actor` → `createdBy`, convention noted in §5.3).
+
+**AI mistake caught during review:** A global "omit nulls" JSON setting dropped `"fromAdjuster": null` from `Assigned` activities, but the contract says `UserRef | null`. Nulls are now written, and only `reason`/`approvedAmount` (optional in the contract) are left out.

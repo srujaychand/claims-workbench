@@ -309,7 +309,7 @@ Requires `If-Match`.
   {
     "id": "…",
     "type": "StatusChanged",
-    "actor": { "id": "…", "name": "Priya Sharma" },
+    "createdBy": { "id": "…", "name": "Priya Sharma" },
     "createdAt": "2026-12-06T17:32:10Z",
     "summary": "Status changed from Under Review to Approved",
     "data": { "from": "UnderReview", "to": "Approved", "reason": "Repair quote verified.",
@@ -317,7 +317,7 @@ Requires `If-Match`.
   }
 ]
 ```
-`actor` is `null` for system or inbound-repairer events. `data` depends on `type`:
+`createdBy` is the user who performed the action, or `null` for system or inbound-repairer events. Naming convention across the API: `createdBy`/`createdAt`, `uploadedBy`/`uploadedAt`, `sentBy`/`sentAt`. `data` depends on `type`:
 
 | Type | `data` |
 |---|---|
