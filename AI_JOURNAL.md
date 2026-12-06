@@ -163,3 +163,13 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 ## 2026-12-06 23:32 — Moving the build to my laptop
 
 **Decided:** Build on my own machine with Claude Code, not in the chat's cloud workspace. AI wrote `docs/HANDOFF.md` (state, decision summary, step-by-step build plan with time budget, kickoff prompt) so a fresh Claude Code session starts with full context. `CLAUDE.md` points to it.
+
+---
+
+## 2026-12-06 23:50 — Commit message format
+
+**Asked:** Add a commit message format to `CLAUDE.md` so a reviewer or developer can follow the work from `git log`: first line says what was done, then high-level details. Commit module by module / small feature by feature.
+
+**AI proposed:** Conventional Commits subject (`type(scope): imperative summary`, ≤ 72 chars), blank line, then 2–6 bullets: what changed, why (rule/journal link), contract/journal impact, how it was verified, known gaps. Added to `CLAUDE.md` §11 with an example.
+
+**I decided:** Accepted. Committed on its own before the backend skeleton so every code commit follows it.

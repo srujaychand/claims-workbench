@@ -235,6 +235,35 @@ Also log: AI mistakes caught during review, generated code that was rejected or 
 - One logical change per commit. The contract and journal are updated in the same commit as the code they describe.
 - Commit order shows the process: contract → backend skeleton → domain → API features → frontend → docs.
 - Never commit `bin/`, `obj/`, `node_modules/`, uploaded files, `.env` or real secrets.
+- Commit **module by module, or one small feature at a time**, so each commit can be reviewed on its own.
+
+### Commit message format
+
+A reviewer or developer should understand the commit from `git log` alone, without opening the diff.
+
+```
+<type>(<scope>): <what was done, imperative, ≤ 72 chars>
+
+<High-level details: 2–6 bullets>
+- What changed: the main pieces added or modified
+- Why: the decision or rule behind it (link a CLAUDE.md § or journal entry)
+- Contract / journal: what was updated in this commit, or "no contract change"
+- Verified: how it was checked (build, tests, manual curl, ng build)
+- Known gaps / follow-ups, if any
+```
+
+- **First line:** what we did. Conventional type, optional scope (`backend`, `frontend`, `claims`, `auth`, `docs`…), imperative mood, no trailing full stop.
+- **Body:** a blank line, then the high-level details above. Explain *what* and *why*, not a line-by-line diff.
+- Example:
+  ```
+  feat(backend): add API skeleton with health, ProblemDetails and trace logging
+
+  - Solution with Api and xUnit test projects; Postgres 17 in docker-compose
+  - /health checks DB connectivity; every error is ProblemDetails with traceId
+  - X-Trace-Id header + JSON console logs with one summary line per request (§8a)
+  - Contract: traceId examples now use the 32-hex W3C trace ID
+  - Verified: dotnet build/test, curl /health, 404 body, traceparent honoured
+  ```
 
 ---
 
