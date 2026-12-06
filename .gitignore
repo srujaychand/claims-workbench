@@ -1,0 +1,30 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+appsettings.*.local.json
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Uploaded documents (local file storage)
+backend/**/storage/
+uploads/
+
+# Environment and secrets
+.env
+*.pfx
+*.key
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
