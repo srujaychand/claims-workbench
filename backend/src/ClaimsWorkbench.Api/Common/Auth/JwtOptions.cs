@@ -17,6 +17,12 @@ public sealed class JwtOptions
     public int ExpiryMinutes { get; init; } = 60;
     public string SigningKey { get; init; } = "";
 
+    /// <summary>
+    /// Whether the auth cookie is marked Secure (HTTPS only). True unless configured otherwise; only
+    /// Development turns it off, because the dev API runs on plain HTTP.
+    /// </summary>
+    public bool CookieSecure { get; init; } = true;
+
     public SymmetricSecurityKey SecurityKey => new(Encoding.UTF8.GetBytes(SigningKey));
 
     /// <summary>Fails fast at startup instead of issuing weak or unverifiable tokens.</summary>

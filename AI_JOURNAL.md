@@ -547,3 +547,27 @@ The generator also copied the upload form's `category` comment onto the whole re
 - psql: 0 activities or messages in the future, 0 conversations after a later status change.
 - `dotnet test` 128/128.
 - Step 7 end-to-end script run twice on different claims: 42/42 each. The 2 "Closed → 422" checks were skipped because, after the reseed, the test adjuster has no Closed claim; they passed before.
+
+---
+
+## 2026-12-07 19:36 — Session token moves to an HttpOnly cookie
+
+**Asked:** While starting the Angular auth service, the AI wrote it to keep the JWT in memory plus sessionStorage, as CLAUDE.md §8 said. I rejected that: "can we use HttpOnly cookies? sessionStorage is not safe."
+**AI proposed:** Agreed. Any XSS can read sessionStorage and steal the token. Options: (a) keep sessionStorage, (b) memory only (safer, but a page refresh signs you out), (c) HttpOnly cookie (recommended).
+**AI pushed back on:** Nothing on the choice. It flagged the cost: a cookie is sent automatically, so CSRF must be handled. `SameSite=Strict` covers it here, because localhost:4200 and localhost:5080 are the same site and the API is never called cross-site. It also noted that logout only clears the cookie; the JWT stays valid until it expires (no revocation list; out of scope).
+**I decided:** HttpOnly cookie. **Overrode** the earlier §8 rule (memory + sessionStorage).
+- Login sets `pv_access` (HttpOnly, SameSite=Strict, Path=/api, expires with the token). `Secure` comes from `Jwt:CookieSecure`: true by default, false only in `appsettings.Development.json` (the dev API is plain HTTP).
+- The token is removed from the login response body: `{ expiresAt, user }`.
+- The JWT handler reads the cookie when there is no `Authorization` header, so the header still works for tests and curl.
+- New `POST /auth/logout` (anonymous, 204) clears the cookie. CORS allows credentials (origin list stays explicit).
+- Swagger UI: the Authorize button and `BearerSecurityTransformer` are removed. Logging in from Swagger sets the cookie, and later calls send it.
+- Frontend (next commit): no token in JS at all; requests use `withCredentials`; the app calls `GET /auth/me` on start-up to restore the session.
+**Why:** The token is the most sensitive thing the browser holds. HttpOnly takes it out of reach of scripts, at almost no cost here.
+**Contract / rules:** contract §1 Auth row and §5.1 (login body, cookie, logout, `/me` on start-up); CLAUDE.md §8 and §9 (interceptor); README Swagger steps.
+**Verified:**
+- `dotnet build` (0 warnings), `dotnet test` 128/128.
+- curl:
+  - login → 200; `Set-Cookie: pv_access=…; path=/api; samesite=strict; httponly`; body keys `expiresAt`, `user` only;
+  - `/me` with cookie only → 200; without → 401; logout → 204 with an expired cookie; `/me` after logout → 401;
+  - preflight from `http://localhost:4200` → `Access-Control-Allow-Credentials: true`.
+**Known gaps:** no server-side revocation on logout (token valid until expiry); scratch end-to-end scripts still read `accessToken` from the body and need updating if re-run.

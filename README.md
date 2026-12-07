@@ -33,8 +33,10 @@ cd backend && dotnet ef database drop -f --project src/ClaimsWorkbench.Api
 With the API running, open **Swagger UI** at http://localhost:5080/swagger (the raw OpenAPI document is at `/openapi/v1.json`).
 
 1. Call `POST /api/v1/auth/login` with one of the seed accounts above.
-2. Copy `accessToken` from the response, click **Authorize**, paste it (without the `Bearer ` prefix) and apply.
-3. Endpoints with a lock icon now send the token. It expires after 60 minutes; log in again for a new one.
+2. The response sets an HttpOnly session cookie; the browser sends it with every later call from Swagger UI. There is no **Authorize** button and nothing to copy.
+3. The session lasts 60 minutes; log in again for a new one, or call `POST /api/v1/auth/logout` to end it.
+
+From curl, keep the cookie in a jar: `curl -c jar.txt …/auth/login …`, then `curl -b jar.txt …/claims`.
 
 ## Documentation
 

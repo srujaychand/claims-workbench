@@ -42,10 +42,9 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddWorkbenchProblemDetails();
 builder.Services.AddOpenApi(o =>
 {
-    // JWT bearer in the document: Swagger UI's Authorize button, lock on every non-anonymous operation.
-    o.AddDocumentTransformer<BearerSecurityTransformer>();
-    o.AddOperationTransformer<BearerSecurityTransformer>();
-    // Descriptions and examples for every route/query parameter, kept in one table.
+    // No Authorize button: after POST /auth/login in Swagger UI the browser holds the HttpOnly session
+    // cookie and sends it on every call (Swagger is served from the API's own origin).
+    // Short labels for every route/query parameter, kept in one table.
     o.AddOperationTransformer<ParameterDocsTransformer>();
     o.AddSchemaTransformer<EnumSchemaTransformer>();
 });
@@ -71,6 +70,8 @@ builder.Services
     {
         o.MapInboundClaims = false;
         o.TokenValidationParameters = TokenService.ValidationParameters(jwtOptions);
+        // The browser sends the token in the HttpOnly session cookie; an Authorization header still works.
+        o.Events = new JwtBearerEvents { OnMessageReceived = AuthCookie.ReadToken };
     });
 
 // Every endpoint requires an authenticated user unless it opts out with [AllowAnonymous] (CLAUDE.md §8).
@@ -108,6 +109,7 @@ builder.Services.AddCors(o => o.AddPolicy(AngularCorsPolicy, p => p
     .WithOrigins(allowedOrigins)
     .AllowAnyHeader()
     .AllowAnyMethod()
+    .AllowCredentials()   // the session cookie; requires the explicit origin list above
     .WithExposedHeaders("ETag", "Location", TraceIdMiddleware.HeaderName)));
 
 // ---- Pipeline ----

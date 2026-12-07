@@ -14,7 +14,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
 | Format | JSON, camelCase. Enums as strings |
 | Dates | ISO 8601 in UTC, e.g. `2026-12-06T17:32:10Z`. Date-only fields (`lossDate`, policy dates) as `YYYY-MM-DD` |
 | Money | `{ "amount": 1234.50, "currency": "GBP" }`. Amount has 2 decimal places; currency is ISO 4217 |
-| Auth | `Authorization: Bearer <jwt>` on every endpoint except `POST /auth/login` and `GET /health` |
+| Auth | Session cookie `pv_access` (HttpOnly, set by `POST /auth/login`) on every endpoint except `POST /auth/login`, `POST /auth/logout` and `GET /health`. `Authorization: Bearer <jwt>` is also accepted (tests, tools); the header wins if both are present |
 | Paging | Query `page` (from 1, default 1) and `pageSize` (default 20, max 100). Response: `{ items, page, pageSize, totalCount }` |
 | Concurrency | `GET /claims/{id}` returns `ETag: "<version>"`. Requests that change the claim row require `If-Match: "<version>"`: missing → `428`, malformed → `400`, stale → `409` with a `currentVersion` extension. Successful writes return the new `ETag` |
 | Errors | ProblemDetails (RFC 9457), always with `traceId` |
@@ -208,15 +208,24 @@ The detail page shows **approved amount − excess = net payable** as a display 
 
 // 200 OK
 {
-  "accessToken": "eyJhbGciOi…",
   "expiresAt": "2026-12-06T18:32:10Z",
   "user": { "id": "…", "name": "Priya Sharma", "email": "priya.sharma@protectyou.example", "role": "Adjuster" }
 }
 ```
+The token is **not** in the body. It is set as a cookie that scripts cannot read:
+
+`Set-Cookie: pv_access=<jwt>; expires=<expiresAt>; path=/api; samesite=strict; httponly; secure`
+
+- `Secure` is on everywhere except local Development (the dev API runs on plain HTTP).
+- `SameSite=Strict` keeps the cookie off cross-site requests (CSRF protection). The Angular dev origin (`localhost:4200`) and the API (`localhost:5080`) are the same site, so the browser still sends it; the client must send requests with credentials (`withCredentials`).
+
 `401` with a generic message (`"Invalid email or password."`) on bad credentials. It never says which part was wrong. After 5 failed attempts the account is locked for 5 minutes; a locked account gets the same `401`. Tokens last 60 minutes; there's no refresh.
 
+#### `POST /api/v1/auth/logout` — anonymous
+`204`. Clears the session cookie. Works even when the session has already expired. (The JWT itself stays valid until it expires; there is no server-side revocation.)
+
 #### `GET /api/v1/auth/me`
-`200` → the same `user` object.
+`200` → the same `user` object. The frontend calls this on start-up to learn whether a session exists; `401` means signed out.
 
 ---
 

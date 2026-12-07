@@ -19,4 +19,8 @@ public sealed class LoginRequest
 
 public sealed record UserDto(Guid Id, string Name, string Email, string Role);
 
-public sealed record LoginResponse(string AccessToken, DateTime ExpiresAt, UserDto User);
+/// <summary>
+/// Login result. The access token itself is NOT in the body: it is set as an HttpOnly cookie, so page
+/// scripts can never read it (CLAUDE.md §8).
+/// </summary>
+public sealed record LoginResponse(DateTime ExpiresAt, UserDto User);

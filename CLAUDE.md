@@ -178,7 +178,7 @@ docs/
 - Tokens are short-lived (60 minutes); there are no refresh tokens (known gap).
 - **Document uploads:** max 10 MB; allow-list of `application/pdf`, `image/jpeg`, `image/png`; check the extension as well as the content type. **Store files under a generated name** (GUID), never the user's file name (prevents path traversal). Downloads use `Content-Disposition: attachment`.
 - CORS is limited to the Angular dev origin.
-- Frontend: token kept in memory and sessionStorage (trade-off recorded in the journal). Never log tokens.
+- **Session token in an HttpOnly cookie** (`pv_access`, `SameSite=Strict`, `Path=/api`, `Secure` outside local Development), set by login and cleared by logout. JavaScript never sees the token: not in the response body, memory or web storage. The API also accepts `Authorization: Bearer` (tests, tools). Never log tokens.
 
 ---
 
@@ -214,7 +214,7 @@ docs/
 
 - Standalone components, feature folders, lazy-loaded routes.
 - One service per API resource (`ClaimsApi`, `DocumentsApi`, …), using `HttpClient`.
-- **Interceptors:** attach the bearer token; handle `401` (redirect to login); map ProblemDetails to user-friendly messages.
+- **Interceptors:** send API requests with credentials (the session cookie); handle `401` (redirect to login); map ProblemDetails to user-friendly messages.
 - **Reactive Forms** with validation that mirrors the backend. The backend stays authoritative.
 - **409 handling:** show "This claim was updated by someone else," then reload. Don't lose the user's input silently.
 - **422 handling:** show the server's `detail` message.

@@ -19,7 +19,7 @@ public sealed partial class AuthService(
     /// <summary>The same error for every failure: never say which part was wrong.</summary>
     private static readonly ServiceError InvalidCredentials = new(ErrorKind.Unauthorized, "Invalid email or password.");
 
-    public async Task<ServiceResult<LoginResponse>> LoginAsync(LoginRequest request)
+    public async Task<ServiceResult<LoginResult>> LoginAsync(LoginRequest request)
     {
         var user = await users.FindByEmailAsync(request.Email);
         if (user is null)
@@ -43,7 +43,7 @@ public sealed partial class AuthService(
         var token = tokens.Issue(user, role);
         LogLoginSucceeded(logger, user.Id);
 
-        return new LoginResponse(token.AccessToken, token.ExpiresAt, ToDto(user, role));
+        return new LoginResult(token, ToDto(user, role));
     }
 
     public async Task<ServiceResult<UserDto>> GetCurrentUserAsync(CurrentUser currentUser)
