@@ -35,12 +35,19 @@ builder.Services
     .AddControllers(o => o.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+// The OpenAPI generator reads these (minimal-API) JSON options, not the MVC ones above. Without the
+// converter here, enums would be documented as integers although the API reads and writes strings.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 builder.Services.AddWorkbenchProblemDetails();
 builder.Services.AddOpenApi(o =>
 {
     // JWT bearer in the document: Swagger UI's Authorize button, lock on every non-anonymous operation.
     o.AddDocumentTransformer<BearerSecurityTransformer>();
     o.AddOperationTransformer<BearerSecurityTransformer>();
+    // Descriptions and examples for every route/query parameter, kept in one table.
+    o.AddOperationTransformer<ParameterDocsTransformer>();
+    o.AddSchemaTransformer<EnumSchemaTransformer>();
 });
 builder.Services.AddSingleton(TimeProvider.System);
 

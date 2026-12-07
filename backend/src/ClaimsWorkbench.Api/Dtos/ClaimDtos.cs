@@ -43,10 +43,9 @@ public sealed record PolicySnapshotDto(
     MoneyDto CoverageLimit,
     bool IsLossDateCovered);
 
-/// <summary>
-/// Claim detail: a superset of <see cref="ClaimListItemDto"/>. System.Text.Json writes a derived type's own
-/// properties first, so these carry order 1 to appear after the list fields (contract §4 order).
-/// </summary>
+// System.Text.Json writes a derived type's own properties first, so these carry order 1 to appear
+// after the list fields (contract §4 order).
+/// <summary>Claim detail: everything in the caseload row plus loss, claimant and policy details.</summary>
 public sealed class ClaimDetailDto : ClaimListItemDto
 {
     [JsonPropertyOrder(1)] public DateOnly LossDate { get; set; }
@@ -69,6 +68,7 @@ public sealed record ClaimSummaryDto(
 /// <summary>Query string for <c>GET /claims</c>.</summary>
 public sealed class CaseloadQuery
 {
+    // Parameter descriptions and examples for Swagger live in Common/OpenApi/ParameterDocsTransformer.
     [FromQuery(Name = "status")]
     public ClaimStatus[]? Status { get; init; }
     [FromQuery(Name = "market")]
@@ -129,7 +129,7 @@ public sealed class UpdateClaimRequest
     [Required]
     public ClaimantType? ClaimantType { get; init; }
 
-    /// <summary>Optional; empty means none. Format checked by the service after trimming.</summary>
+    /// <summary>Optional; empty means none. Must be a valid email address.</summary>
     [MaxLength(254)]
     public string? ClaimantEmail { get; init; }
 
@@ -148,19 +148,24 @@ public sealed class UpdateClaimRequest
 /// <summary><c>POST /claims/{id}/transitions</c>.</summary>
 public sealed class TransitionRequest
 {
+    /// <summary>The new status. Must be one of the claim's allowedTransitions.</summary>
+    /// <example>AwaitingInfo</example>
     [Required]
     public ClaimStatus? ToStatus { get; init; }
 
-    /// <summary>Required for → Approved only; &gt; 0 and ≤ the policy coverage limit.</summary>
+    /// <summary>Required for Approved only (leave out otherwise): greater than 0, at most 2 decimals, within the policy's coverage limit, in the claim's currency.</summary>
+    /// <example>3850.00</example>
     public decimal? ApprovedAmount { get; init; }
 
-    /// <summary>Required for → AwaitingInfo and → Declined; max 1000 characters.</summary>
+    /// <summary>Required for AwaitingInfo and Declined; optional otherwise. Max 1000 characters.</summary>
+    /// <example>Waiting for the repair estimate from the garage.</example>
     public string? Reason { get; init; }
 }
 
 /// <summary><c>POST /claims/{id}/assign</c> (Supervisor only).</summary>
 public sealed class AssignRequest
 {
+    /// <summary>Adjuster ID (GUID), from GET /api/v1/adjusters.</summary>
     [Required]
     public Guid? AdjusterId { get; init; }
 }

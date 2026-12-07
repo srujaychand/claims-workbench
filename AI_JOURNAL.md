@@ -507,3 +507,30 @@ Offered a middle option: a few targeted query interfaces.
 - `dotnet build` (0 warnings), `dotnet test` 128/128.
 - `/swagger` → Swagger UI, `/openapi/v1.json` → 200 with the `Bearer` scheme, `/scalar/v1` gone.
 - In the browser: logged in as a seed adjuster, used Authorize, and `GET /auth/me` → 200 with the `Authorization` header sent.
+
+---
+
+## 2026-12-07 13:50 — Swagger: enum values, parameter labels, no leaked internal comments
+
+**Asked:** In Swagger, `market` on GET /repairers showed as an integer, so how would anyone know the options? Add text above fields and a clear placeholder for GUIDs.
+
+**AI found:** A real docs bug. The built-in OpenAPI generator reads the minimal-API JSON options, not the MVC ones that carry `JsonStringEnumConverter`. So every enum was documented as an integer, although the API reads and writes strings (CLAUDE.md §6).
+
+**AI proposed / did:**
+- `ConfigureHttpJsonOptions` with the string enum converter, plus `EnumSchemaTransformer` to mark enum schemas `type: string`. Swagger now shows a dropdown of values (UK, IE, IN…) instead of "integer" or "any".
+- Turned on XML doc comments for OpenAPI (`GenerateDocumentationFile`, CS1591 off; built-in, no new package).
+- For parameter text, the AI first added `<param>` XML docs on every action. **I stopped it:** the same "Claim ID" text repeated on about 13 actions. Options offered: per-action XML, one central transformer, fixed seed GUIDs for working examples, or description only. **I decided:** a central transformer, `Common/OpenApi/ParameterDocsTransformer`: one table of parameter name → label.
+- **Overrode AI:** the AI's labels were long ("Copy an `id` from GET /api/v1/claims…") and pre-filled example GUIDs. Too much information. Labels are now short type hints ("Claim ID (GUID)"), with no example values, so nothing is pre-filled. Body GUID fields (`repairerId`, `adjusterId`) also dropped their example GUIDs.
+- Swagger UI always uses the parameter *name* as the in-box placeholder; it isn't configurable without injecting custom JavaScript. Not done.
+
+**AI mistake caught during review:** Turning on XML docs exposed internal developer notes as public API descriptions:
+- `Priority` "declared in severity order…";
+- `LoginRequest` "DTOs are classes so validation keys…";
+- the `ClaimDetailDto` JsonPropertyOrder note;
+- a garbled `<see cref>` on `ActivityDto`.
+
+The generator also copied the upload form's `category` comment onto the whole request body. Fixes: the technical notes became `//` comments, and the XML summaries were rewritten for API users. Upload field guidance moved to the action's remarks.
+
+**Found, not fixed here:** one seeded claim (Settled) has a `MessageReceived` activity dated ~3 hours in the future, so it sorts above anything added "now". This made 2 end-to-end checks fail on a re-run (the test picks a different claim each run). It's a seed-data bug, not an API bug; to be fixed in the seeder.
+
+**Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. OpenAPI: every parameter has a label, no parameter has an example, all enums are `type: string` with values. In the browser: `market` dropdown; `id` shows "Claim ID (GUID)" with an empty input. No contract change.

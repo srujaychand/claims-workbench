@@ -19,12 +19,14 @@ public sealed class DocumentsController(IDocumentService documents) : ApiControl
     /// </summary>
     private const long MaxRequestBytes = DocumentService.MaxSizeBytes + 1024 * 1024;
 
+    /// <summary>The claim's documents, newest first.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<DocumentDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetDocuments(Guid id, CancellationToken ct) =>
         ToActionResult(await documents.GetDocumentsAsync(HttpContext.GetCurrentUser(), id, ct), Ok);
 
     /// <summary>Upload a document (multipart/form-data: <c>file</c>, <c>category</c>). No If-Match.</summary>
+    /// <remarks><c>file</c>: a PDF, JPEG or PNG up to 10 MB; the extension must match the file type. <c>category</c>: pick from the list.</remarks>
     [HttpPost]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]

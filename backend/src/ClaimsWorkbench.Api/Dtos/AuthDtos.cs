@@ -2,12 +2,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ClaimsWorkbench.Api.Dtos;
 
-/// <summary>
-/// Request DTOs are classes with init-only properties (not positional records) so that validation
-/// error keys use the camelCase JSON names, e.g. <c>errors.email</c>.
-/// </summary>
+// Request DTOs are classes with init-only properties (not positional records) so that validation
+// error keys use the camelCase JSON names, e.g. errors.email.
+
+/// <summary><c>POST /auth/login</c>. Development seed accounts are listed in the README.</summary>
 public sealed class LoginRequest
 {
+    /// <summary>The user's email address.</summary>
+    /// <example>priya.sharma@protectyou.example</example>
     [Required, EmailAddress, MaxLength(254)]
     public string Email { get; init; } = "";
 

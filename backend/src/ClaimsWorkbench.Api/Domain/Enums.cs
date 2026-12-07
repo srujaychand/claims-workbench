@@ -8,7 +8,8 @@ public enum LossType { Motor, Property }
 
 public enum ClaimantType { Policyholder, ThirdParty }
 
-/// <summary>Declared in severity order so numeric comparison sorts by severity.</summary>
+// Declared in severity order so numeric comparison sorts by severity.
+/// <summary>Claim priority, from Low to Urgent.</summary>
 public enum Priority { Low, Medium, High, Urgent }
 
 public enum Market { UK, IE, IN, AE, SG, AU }
@@ -17,7 +18,8 @@ public enum DocumentCategory { Photo, Estimate, Invoice, PoliceReport, Correspon
 
 public enum MessageDirection { Outbound, Inbound }
 
-/// <summary>Only <c>Sent</c> today: delivery is synchronous. Pending/Failed arrive with async delivery (docs/FUTURE.md §3).</summary>
+// Pending/Failed arrive with async delivery (docs/FUTURE.md §3).
+/// <summary>Delivery status. Always Sent in v1, because delivery is synchronous.</summary>
 public enum MessageStatus { Sent }
 
 public enum ActivityType

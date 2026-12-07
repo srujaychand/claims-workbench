@@ -16,6 +16,8 @@ public sealed record DocumentDto(
 /// <summary><c>POST /claims/{id}/documents</c> (multipart/form-data).</summary>
 public sealed class UploadDocumentForm
 {
+    // Field guidance is on the Upload action: the OpenAPI generator copies a form property's comment
+    // onto the whole request body, which reads wrongly.
     [Required]
     public IFormFile? File { get; init; }
 

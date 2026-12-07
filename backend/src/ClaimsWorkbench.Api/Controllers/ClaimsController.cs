@@ -15,16 +15,21 @@ namespace ClaimsWorkbench.Api.Controllers;
 [TypeFilter<ClaimLogScopeFilter>]
 public sealed class ClaimsController(IClaimService claims) : ApiControllerBase
 {
+    /// <summary>The caseload: filtered, sorted and paged.</summary>
+    /// <remarks>Adjusters see only their own claims; supervisors see all. Closed claims are hidden unless <c>status</c> includes Closed.</remarks>
     [HttpGet]
     [ProducesResponseType<PagedResult<ClaimListItemDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCaseload([FromQuery] CaseloadQuery query, CancellationToken ct) =>
         ToActionResult(await claims.GetCaseloadAsync(HttpContext.GetCurrentUser(), query, ct), Ok);
 
+    /// <summary>Summary counts for the caseload chips.</summary>
     [HttpGet("summary")]
     [ProducesResponseType<ClaimSummaryDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSummary([FromQuery] string? assignedTo, CancellationToken ct) =>
         ToActionResult(await claims.GetSummaryAsync(HttpContext.GetCurrentUser(), assignedTo, ct), Ok);
 
+    /// <summary>One claim with its policy snapshot and allowed transitions.</summary>
+    /// <remarks>The <c>ETag</c> response header is the claim version: send it back as <c>If-Match</c> on PUT, transitions and assign.</remarks>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ClaimDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -33,6 +38,7 @@ public sealed class ClaimsController(IClaimService claims) : ApiControllerBase
         ToActionResult(await claims.GetDetailAsync(HttpContext.GetCurrentUser(), id, ct), WithETag);
 
     /// <summary>Edit claim details (full replacement of the editable set). Requires If-Match.</summary>
+    /// <remarks>Send the <c>ETag</c> from GET /api/v1/claims/{id} in the <c>If-Match</c> header, e.g. <c>"873"</c>.</remarks>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<ClaimDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -46,6 +52,7 @@ public sealed class ClaimsController(IClaimService claims) : ApiControllerBase
     }
 
     /// <summary>Change status through the server-enforced lifecycle. Requires If-Match.</summary>
+    /// <remarks>Pick <c>toStatus</c> from the claim's <c>allowedTransitions</c>. Send the claim's <c>ETag</c> as <c>If-Match</c>.</remarks>
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<ClaimDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -59,6 +66,7 @@ public sealed class ClaimsController(IClaimService claims) : ApiControllerBase
     }
 
     /// <summary>Assign or reassign the claim. Supervisor only. Requires If-Match.</summary>
+    /// <remarks>Send the claim's <c>ETag</c> as <c>If-Match</c>. The adjuster must cover the claim's market.</remarks>
     [HttpPost("{id:guid}/assign")]
     [Authorize(Roles = Roles.Supervisor)]
     [ProducesResponseType<ClaimDetailDto>(StatusCodes.Status200OK)]
