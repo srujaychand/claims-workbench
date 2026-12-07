@@ -1,6 +1,10 @@
 <pv-page-header [title]="title()" [subtitle]="auth.isSupervisor() ? 'Every claim across all markets' : 'Claims assigned to you'" />
 
-<section class="summary" aria-label="Summary">
+<div class="section-heading">
+  <h2 id="overview-title">Overview</h2>
+  <span class="hint">{{ overviewHint() }}</span>
+</div>
+<section class="summary" aria-labelledby="overview-title">
   @let s = summary.value();
   <pv-stat-tile label="Open" tone="brand" [value]="s?.open ?? null" />
   <pv-stat-tile
@@ -37,7 +41,15 @@
   </div>
 }
 
-<section class="card" aria-label="Claims">
+<section class="card" aria-labelledby="results-title">
+  <div class="results-heading">
+    <h2 id="results-title">Claims</h2>
+    @if (page(); as p) {
+      <span class="hint" role="status">
+        {{ p.totalCount }} {{ p.totalCount === 1 ? 'claim' : 'claims' }}{{ filtered() ? ' match your filters' : '' }}
+      </span>
+    }
+  </div>
   <div class="progress">
     @if (claims.isLoading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading claims" />

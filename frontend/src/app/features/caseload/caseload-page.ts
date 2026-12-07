@@ -62,6 +62,12 @@ export class CaseloadPage {
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly title = computed(() => (this.auth.isSupervisor() ? 'All claims' : 'My caseload'));
+  /** The summary is an overview, not a count of the table (contract §5.2: only assignedTo applies). */
+  protected readonly overviewHint = computed(() =>
+    this.auth.isSupervisor()
+      ? "Follows the Adjuster filter only; other filters don't change these counts"
+      : "All your claims; filters don't change these counts",
+  );
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly query = computed(() => parseCaseloadQuery(this.params(), this.auth.isSupervisor()));

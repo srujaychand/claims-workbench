@@ -8,6 +8,34 @@ pv-page-header {
   margin-bottom: 0;
 }
 
+.section-heading,
+.results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--pv-space-3);
+
+  h2 {
+    margin: 0;
+    font-size: var(--pv-font-size-md);
+    font-weight: var(--pv-font-weight-bold);
+  }
+}
+
+// Pulls the overview heading towards its tiles (the host gap is for whole sections).
+.section-heading {
+  margin-bottom: calc(-1 * var(--pv-space-2));
+}
+
+.results-heading {
+  padding: var(--pv-space-3) var(--pv-space-4) 0;
+}
+
+.hint {
+  font-size: var(--pv-font-size-sm);
+  color: var(--pv-color-text-muted);
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

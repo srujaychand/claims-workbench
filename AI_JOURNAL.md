@@ -624,3 +624,18 @@ The generator also copied the upload form's `category` comment onto the whole re
   - `pageSize=10&page=2` → "11 – 20 of 35".
 - Fixed after review: long claim numbers wrapped in narrow columns.
 **Known gaps:** claim links go to `/claims/{id}`, which arrives in step 10 (it redirects to the caseload until then). No contract change.
+
+---
+
+## 2026-12-07 20:35 — Caseload: summary vs table counts
+
+**Asked:** (screenshot) With IN + Motor + Unassigned, the tiles showed 5 open but the table was empty: "summary and table not matching". Also, the Adjuster dropdown wrapped names onto three lines.
+**AI explained:** By contract §5.2, the summary counts all claims the user can see and applies only `assignedTo`; the table applies every filter. Options:
+- (a) keep the summary as an overview and say so on screen;
+- (b) make the summary accept the list's filters (contract + backend change). Then the quick-filter tiles would count inside their own filter (with Overdue on, "Open" would show only overdue claims).
+**I decided:** (a), the AI's recommendation.
+- An "Overview" heading with the hint "Follows the Adjuster filter only; other filters don't change these counts" (adjusters: "All your claims; …").
+- A results line above the table: "N claims match your filters".
+- Dropdowns now size to their longest option (`MAT_SELECT_CONFIG` `panelWidth: null`, app-wide).
+**Why:** Stable overview counts are what a caseload needs, and two tiles are quick filters. Labelling fixes the confusion without a contract change.
+**Verified:** browser with the same URL: hint and "0 claims match your filters" shown; Adjuster options on one line; `ng build`, `ng test` 17/17.
