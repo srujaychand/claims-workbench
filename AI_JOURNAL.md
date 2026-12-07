@@ -534,3 +534,16 @@ The generator also copied the upload form's `category` comment onto the whole re
 **Found, not fixed here:** one seeded claim (Settled) has a `MessageReceived` activity dated ~3 hours in the future, so it sorts above anything added "now". This made 2 end-to-end checks fail on a re-run (the test picks a different claim each run). It's a seed-data bug, not an API bug; to be fixed in the seeder.
 
 **Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. OpenAPI: every parameter has a label, no parameter has an example, all enums are `type: string` with values. In the browser: `market` dropdown; `id` shows "Claim ID (GUID)" with an empty input. No contract change.
+
+---
+
+## 2026-12-07 13:55 — Seed fix: no future-dated repairer messages
+
+**Asked:** Fix the seed bug found in the previous entry.
+**AI found:** `AddHistory` spreads the status timeline between `reportedAt` and an `end` that is always at least an hour before seed time. But the repairer conversation used fixed offsets (sent = step 2 + 2 h, reply + 20 h, read + 3 h). On recently reported claims that went past seed time, and it could also land after a later status change. This is an **AI mistake from step 3**: the seed fix then checked statuses and adjuster rotation, not timestamps.
+**I decided:** Place the conversation inside the gap between timeline steps 2 and 3 (sent at 20 %, reply at 60 %, read at 80 % of the gap). It now always comes after Under Review and before the next status change, and never after seed time. Unread counts are unchanged (10 unread inbound, none on closed claims).
+**Verified:**
+- Reseeded the dev DB (README command); test uploads cleared.
+- psql: 0 activities or messages in the future, 0 conversations after a later status change.
+- `dotnet test` 128/128.
+- Step 7 end-to-end script run twice on different claims: 42/42 each. The 2 "Closed → 422" checks were skipped because, after the reseed, the test adjuster has no Closed claim; they passed before.

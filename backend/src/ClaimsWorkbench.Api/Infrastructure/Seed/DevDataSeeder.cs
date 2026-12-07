@@ -291,7 +291,10 @@ public sealed partial class DevDataSeeder(
         // Repairer conversation on claims that have reached review.
         if (path.Count == 0 || repairers.Count == 0) return;
         var repairer = repairers[i % repairers.Count];
-        var sentAt = At(2).AddHours(2);
+        // The conversation sits between timeline steps 2 and 3, so it never passes `end` (≤ seed time).
+        // Fixed hour offsets used to put replies in the future on recently reported claims.
+        var gap = At(3) - At(2);
+        var sentAt = At(2) + gap * 0.2;
         var outbound = new RepairerMessage
         {
             Id = Guid.CreateVersion7(sentAt),
@@ -309,7 +312,7 @@ public sealed partial class DevDataSeeder(
         db.ClaimActivities.Add(ActivityFactory.MessageSent(claim.Id, adjuster.Id, sentAt, outbound.Id, RepairerRef.From(repairer)));
 
         if (i % 3 == 0) return;   // no reply yet
-        var replyAt = sentAt.AddHours(20);
+        var replyAt = At(2) + gap * 0.6;
         var inbound = new RepairerMessage
         {
             Id = Guid.CreateVersion7(replyAt),
@@ -320,7 +323,7 @@ public sealed partial class DevDataSeeder(
             SentAt = replyAt,
             Status = MessageStatus.Sent,
             // Unread on roughly half of the open claims, so the caseload shows unread counts.
-            ReadAt = claim.Status != ClaimStatus.Closed && i % 2 == 0 ? null : replyAt.AddHours(3),
+            ReadAt = claim.Status != ClaimStatus.Closed && i % 2 == 0 ? null : At(2) + gap * 0.8,
         };
         db.RepairerMessages.Add(inbound);
         db.ClaimActivities.Add(ActivityFactory.MessageReceived(claim.Id, replyAt, inbound.Id, RepairerRef.From(repairer)));
