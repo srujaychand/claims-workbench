@@ -271,3 +271,23 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **AI did:** Replaced `DateTimeOffset` with `DateTime` in the domain, activity factory, market catalog and seeder. EF reported no schema change. But the generated migration code still named `DateTimeOffset` as the CLR type, so `InitialCreate` was **regenerated** (nothing shared yet, local DB dropped) to keep migration code and model in step. Identity's own `LockoutEnd` stays `DateTimeOffset`.
 
 **Verified:** `dotnet build` (0 warnings), `dotnet test` 107/107, reseeded from scratch: same distribution (8 SLA-overdue), columns are `timestamp with time zone`.
+
+---
+
+## 2026-12-07 01:05 — Layering: controller → service → repository
+
+**I asked:** To follow a service and repository pattern with interfaces and implementations, so the code is loosely coupled.
+
+**AI proposed:** Service interfaces (`IAuthService`, `ITokenService`, `IClaimService`…) with controllers depending only on them. **Pushed back on a repository layer** over EF Core:
+- `DbContext` is already a unit of work with `DbSet` repositories.
+- A repository either hides the composable query the caseload needs (filter/sort/page) or grows many special methods.
+- The change + activity in one transaction with `xmin` checks is simplest with one `DbContext`.
+- ~30–45 min of boilerplate in a tight time box.
+
+Offered a middle option: a few targeted query interfaces.
+
+**I decided:** **Overrode AI.** Use services with interfaces for auth, *and* repositories for the rest, so the DB layer is separate, business logic lives in services, and controllers are pass-through only.
+
+**Why:** Clear separation of concerns: each layer has one job and can be tested or replaced on its own.
+
+**How the AI's concerns are handled:** Repositories are **specific** (use-case methods such as `GetCaseloadPageAsync`, not a generic `IRepository<T>`), so query composition stays inside the repository. One `SaveChangesAsync` per use case on the shared scoped `DbContext` keeps a change and its activity in one transaction. For auth, Identity's `UserManager` is the data layer (no user repository). The layer table is in `CLAUDE.md` §4.

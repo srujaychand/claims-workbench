@@ -77,7 +77,7 @@ backend/
       Messaging/     repairer messages, IRepairerGateway
       Reference/     repairers, adjusters, markets
     Domain/          entities, enums, ClaimStateMachine
-    Infrastructure/  DbContext, EF configurations, migrations, seed, file storage
+    Infrastructure/  DbContext, EF configurations, migrations, repositories, seed, file storage
     Common/          ProblemDetails mapping, auth helpers, paging
   tests/ClaimsWorkbench.Tests/
 frontend/
@@ -92,8 +92,19 @@ frontend/
 docs/
 ```
 
+**Layering: Controller → Service → Repository**, each behind an interface and registered in DI.
+
+| Layer | Owns | Must not |
+|---|---|---|
+| **Controller** (`Features/<X>/…Controller`) | HTTP only: routes, model binding, `[Authorize]` role attributes, `If-Match`/`ETag` headers, mapping a service result to a status code and ProblemDetails | Contain business rules, call a repository or `DbContext` |
+| **Service** (`I<X>Service` + implementation in `Features/<X>/`) | Business logic: claim access checks, state machine, validation beyond model binding, building activities, mapping to DTOs. Returns a result (success or a typed error), never an HTTP type | Use `DbContext` directly, know about HTTP |
+| **Repository** (`I<X>Repository` in `Features/<X>/`, implementation in `Infrastructure/Repositories/`) | Data access: queries (filter, sort, page, projections), loading aggregates, adding rows, `SaveChangesAsync` (one call per use case, so a change and its activity share a transaction) | Contain business rules |
+
+- Repositories are **specific, not generic**: methods named for the use case (`GetCaseloadPageAsync`, `GetForUpdateAsync`), not `GetAll`/`Find(predicate)`.
+- **Auth exception:** Identity's `UserManager` already is the data layer for users, so `IAuthService` uses it instead of a user repository.
+
 **Rules**
-- Controllers stay thin: validate, authorise, call a service, map to a DTO.
+- Controllers are pass-through: bind the request, call one service method, map the result to HTTP.
 - **Business rules live in the backend.** The frontend never decides which transitions are allowed; it renders `allowedTransitions` from the API.
 - **Never return EF entities from the API.** Always map to DTOs.
 - Outside systems sit behind interfaces: `IPolicyService` (reads seeded policies), `IRepairerGateway` (fake partner, sync), `IFileStorage` (local disk).
