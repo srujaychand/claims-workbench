@@ -1,0 +1,47 @@
+<div class="page">
+  <section class="card" aria-labelledby="login-title">
+    <div class="card-accent" aria-hidden="true"></div>
+    <div class="card-body">
+      <pv-brand-mark />
+      <h1 id="login-title" class="title">Sign in</h1>
+
+      @if (error()) {
+        <pv-error-banner [error]="error()" />
+      } @else if (notice(); as message) {
+        <p class="notice" role="status">{{ message }}</p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput formControlName="email" type="email" autocomplete="username" required />
+          @if (form.controls.email.hasError('required')) {
+            <mat-error>Enter your email.</mat-error>
+          } @else if (form.controls.email.hasError('email')) {
+            <mat-error>Enter a valid email address.</mat-error>
+          } @else if (form.controls.email.hasError('maxlength')) {
+            <mat-error>Email is too long.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Password</mat-label>
+          <input matInput formControlName="password" type="password" autocomplete="current-password" required />
+          @if (form.controls.password.hasError('required')) {
+            <mat-error>Enter your password.</mat-error>
+          } @else if (form.controls.password.hasError('maxlength')) {
+            <mat-error>Password is too long.</mat-error>
+          }
+        </mat-form-field>
+
+        <button mat-flat-button type="submit" class="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <mat-spinner diameter="20" aria-label="Signing in" />
+          } @else {
+            Sign in
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</div>

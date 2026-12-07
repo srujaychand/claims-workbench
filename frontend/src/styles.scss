@@ -1,0 +1,58 @@
+// Global styles. Raw values live in styles/_tokens.scss; everything here uses var(--pv-…).
+@use '@angular/material' as mat;
+@use './styles/tokens';
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$blue-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // Map Material's system colours onto our tokens, so Material components follow the palette.
+  @include mat.theme-overrides(
+    (
+      primary: var(--pv-color-brand),
+      on-primary: var(--pv-color-white),
+      primary-container: var(--pv-color-brand-soft),
+      on-primary-container: var(--pv-color-brand-strong),
+      surface: var(--pv-color-surface),
+      on-surface: var(--pv-color-ink),
+      on-surface-variant: var(--pv-color-text-muted),
+      outline: var(--pv-color-border),
+      error: var(--pv-color-danger),
+    )
+  );
+}
+
+body {
+  color-scheme: light;
+  margin: 0;
+  height: 100%;
+  background-color: var(--pv-color-surface-muted);
+  color: var(--pv-color-ink);
+  font: var(--mat-sys-body-medium);
+  font-family: var(--pv-font-family);
+}
+
+a {
+  color: var(--pv-color-brand);
+}
+
+// Keyboard focus is always visible, using the accent ring.
+:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+  border-radius: var(--pv-radius-sm);
+}
+
+// Material form fields already show focus with their own outline; no second ring inside them.
+.mat-mdc-form-field :focus-visible {
+  box-shadow: none;
+}

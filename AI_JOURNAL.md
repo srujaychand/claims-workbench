@@ -571,3 +571,28 @@ The generator also copied the upload form's `category` comment onto the whole re
   - `/me` with cookie only → 200; without → 401; logout → 204 with an expired cookie; `/me` after logout → 401;
   - preflight from `http://localhost:4200` → `Access-Control-Allow-Credentials: true`.
 **Known gaps:** no server-side revocation on logout (token valid until expiry); scratch end-to-end scripts still read `accessToken` from the body and need updating if re-run.
+
+---
+
+## 2026-12-07 19:44 — Step 8: Angular app, theme, cookie session and login
+
+**Asked:** Start step 8 using the Chubb-style palette (black, white, cyan #01C1D6, deep blue #150F96), with reusable components and CSS variables instead of hard-coded values.
+**AI proposed:**
+- Scaffold with `npx @angular/cli@latest` (not the old global CLI 17): Angular 22.3, standalone, zoneless, Vitest. TypeScript 6 makes `strict` the default; the AI added `"strict": true` and `strictTemplates` explicitly so the rule in §3 is visible in the file.
+- **New dependencies:** `@angular/material` + `@angular/cdk` 22.3 (the UI kit named in CLAUDE.md §3; added with `ng add`, which also adds Roboto and Material Symbols fonts). No others.
+- Design tokens: `src/styles/_tokens.scss` is the **only** file with raw colours, spacing, radii and type sizes (`--pv-*`). Material's M3 theme is mapped onto them with `mat.theme-overrides`, and component styles use `var(--pv-…)` only (checked: no hex values under `src/app`).
+- Reusable pieces in `shared/components/`: `pv-error-banner` (friendly message + "Reference: <traceId>"), `pv-brand-mark`, `pv-page-header`. Layout in `core/layout/app-shell` (black toolbar, cyan stripe, user and role, Sign out).
+- Login page: Reactive Form mirroring the backend limits (email required/valid/≤254, password required/≤200), sign-out and session-expired notices, `returnUrl` kept safe from open redirects (`safeReturnUrl`, unit-tested).
+- Cookie session in the UI: no token in JS; a credentials interceptor sends `withCredentials` to our API only; `GET /auth/me` runs in an app initializer before the first guard; a timer signs out at `expiresAt`; any 401 outside `/auth` ends the session with `returnUrl`.
+- Component prefix changed from `app` to `pv`.
+**AI pushed back on:** using the cyan for text or focus. It is ~2:1 on white, below WCAG (4.5:1 text, 3:1 UI). Cyan is decoration only (stripes, brand bar, role label on the black toolbar). The focus ring is a deep-blue inner ring plus a cyan outer ring. Brand name only ("ProtectYou"), no Chubb name or logo.
+**I decided:** Accepted.
+**AI mistakes caught during review (in the browser):**
+- The Sign out button was black on the black toolbar: overriding the button token had no effect inside `mat-toolbar`. Fixed by setting Material's toolbar tokens (`--mat-toolbar-container-*`), which the toolbar passes to its buttons.
+- A wrong password showed "Your session has ended": the API puts "Invalid email or password." in the ProblemDetails `title`, not `detail`. `ApiError` now uses `detail ?? title` for 401.
+- Clearing the password after a failed login made the field show "Enter your password" at once (the form counts as submitted). The password is now kept.
+- The global focus ring doubled up inside Material's outlined fields; it is now off there (the field outline shows focus).
+**Verified:**
+- `ng build` (lazy chunks for login, shell, caseload) and `ng test` 8/8.
+- Browser at localhost:4200: `/caseload` signed out → login with `returnUrl`; sign in as an adjuster → caseload with name and role; reload keeps the session (cookie + `/auth/me`); `document.cookie` does not show `pv_access`, web storage is empty; Sign out → login with "You have signed out"; wrong password → server message with trace reference.
+**Time box:** step 8 took longer than planned because of the cookie switch; the caseload page is a placeholder until step 9.

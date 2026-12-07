@@ -40,7 +40,7 @@ The design phase happened in a Claude chat session (22:28–23:35 IST, 2026-12-0
 | 5 | Identity + JWT login, `/auth/me`, roles, claim access checks | 25 min |
 | 6 | Claims: list (filter/sort/page), summary, detail, PUT, transitions, assign | 30 min |
 | 7 | Activities/notes, documents, messages, reference data (dev inbound endpoint **cut**, see journal) | 20 min |
-| 8 | Angular scaffold, Material, core (auth service, interceptors, guard), login page | 15 min |
+| 8 | Angular scaffold, Material, core (auth service, interceptors, guard), login page (session in an HttpOnly cookie, see journal) | 15 min |
 | 9 | Caseload page: summary chips, filters, table | 15 min |
 | 10 | Claim detail: header + actions, policy snapshot, details form, tabs (timeline, documents, messages) | 25 min |
 | 11 | README run instructions, journal update, final check against Definition of Done | 10 min |

@@ -1,0 +1,64 @@
+// Design tokens: the ONLY place colours, spacing, radii and type sizes are written as raw values.
+// Components and the Material theme use these custom properties (var(--pv-…)), never hex codes.
+//
+// Palette: high-contrast monochrome with a deep blue for interactive elements and a cyan accent.
+// Contrast notes (WCAG): --pv-color-brand on white ≈ 13:1 (fine for text and buttons).
+// --pv-color-accent on white ≈ 2:1, so it is used only for decoration (stripes, focus rings,
+// chip backgrounds with black text), never for text or icons on a light background.
+
+:root {
+  // ---- Core palette
+  --pv-color-black: #000000;
+  --pv-color-white: #ffffff;
+  --pv-color-brand: #150f96;          // deep blue: primary actions, links, selected state
+  --pv-color-brand-strong: #0d0966;   // hover/pressed for brand
+  --pv-color-brand-soft: #e8e7f7;     // brand-tinted backgrounds (selected rows, chips)
+  --pv-color-accent: #01c1d6;         // cyan: decoration only (see contrast note)
+  --pv-color-accent-soft: #e0f8fa;
+
+  // ---- Neutrals
+  --pv-color-ink: var(--pv-color-black);
+  --pv-color-text-muted: #4a4f5c;     // ≈ 8:1 on white
+  --pv-color-surface: var(--pv-color-white);
+  --pv-color-surface-muted: #f4f5f7;  // page background
+  --pv-color-border: #d9dbe1;
+
+  // ---- Status
+  --pv-color-danger: #b3261e;
+  --pv-color-danger-surface: #fdecea;
+  --pv-color-warning: #8a5300;
+  --pv-color-warning-surface: #fff4e0;
+  --pv-color-success: #1e6b34;
+  --pv-color-success-surface: #e6f4ea;
+
+  // ---- Spacing (4 px scale)
+  --pv-space-1: 4px;
+  --pv-space-2: 8px;
+  --pv-space-3: 12px;
+  --pv-space-4: 16px;
+  --pv-space-5: 24px;
+  --pv-space-6: 32px;
+  --pv-space-7: 48px;
+
+  // ---- Shape and elevation
+  --pv-radius-sm: 4px;
+  --pv-radius-md: 8px;
+  --pv-radius-lg: 12px;
+  --pv-shadow-card: 0 1px 2px rgb(0 0 0 / 8%), 0 2px 8px rgb(0 0 0 / 6%);
+  // Brand inner ring for contrast (cyan alone is ~2:1, below WCAG's 3:1 for focus indicators), cyan outer ring.
+  --pv-focus-ring: 0 0 0 2px var(--pv-color-brand), 0 0 0 4px var(--pv-color-accent);
+
+  // ---- Type
+  --pv-font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pv-font-size-sm: 0.8125rem;
+  --pv-font-size-md: 0.9375rem;
+  --pv-font-size-lg: 1.25rem;
+  --pv-font-size-xl: 1.75rem;
+  --pv-font-weight-medium: 500;
+  --pv-font-weight-bold: 700;
+
+  // ---- Layout
+  --pv-toolbar-height: 64px;
+  --pv-accent-stripe-height: 4px;
+  --pv-content-max-width: 1280px;
+}
