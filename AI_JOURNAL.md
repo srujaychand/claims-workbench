@@ -257,3 +257,17 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **Verified:**
 - `dotnet build` (0 warnings) and `dotnet test`: 107 passed.
 - **Mutation check:** removing `UnderReview → Declined` from the state machine fails 14 tests; restoring it brings all 107 back to green.
+
+---
+
+## 2026-12-07 01:00 — Timestamps as UTC DateTime
+
+**I asked:** What a proposed custom JSON converter was for.
+
+**AI explained:** The contract and CLAUDE.md §6 show UTC timestamps as `…Z`. With `DateTimeOffset`, System.Text.Json writes `+00:00` instead. The converter would force `Z`. AI offered three options: keep a converter, switch entities to UTC `DateTime` (Npgsql maps `timestamptz` ↔ `DateTime` with `Kind=Utc`, and STJ writes `Z` by default), or accept `+00:00` and change the contract examples.
+
+**I decided:** Switch to UTC `DateTime`. No custom converter, and no schema change (columns stay `timestamptz`).
+
+**AI did:** Replaced `DateTimeOffset` with `DateTime` in the domain, activity factory, market catalog and seeder. EF reported no schema change. But the generated migration code still named `DateTimeOffset` as the CLR type, so `InitialCreate` was **regenerated** (nothing shared yet, local DB dropped) to keep migration code and model in step. Identity's own `LockoutEnd` stays `DateTimeOffset`.
+
+**Verified:** `dotnet build` (0 warnings), `dotnet test` 107/107, reseeded from scratch: same distribution (8 SLA-overdue), columns are `timestamp with time zone`.

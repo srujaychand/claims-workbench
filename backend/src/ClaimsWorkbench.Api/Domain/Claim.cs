@@ -39,9 +39,9 @@ public class Claim
     public decimal EstimatedAmount { get; set; }
     public decimal? ApprovedAmount { get; set; }       // set only by the → Approved transition
 
-    public DateTimeOffset ReportedAt { get; set; }
-    public DateTimeOffset SlaDueDate { get; set; }
-    public DateTimeOffset? ClosedAt { get; set; }
+    public DateTime ReportedAt { get; set; }
+    public DateTime SlaDueDate { get; set; }
+    public DateTime? ClosedAt { get; set; }
 
     /// <summary>Mapped to PostgreSQL xmin; exposed as <c>version</c> and the ETag.</summary>
     public uint Version { get; set; }

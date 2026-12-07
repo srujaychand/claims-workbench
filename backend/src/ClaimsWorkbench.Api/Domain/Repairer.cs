@@ -23,9 +23,9 @@ public class RepairerMessage
     public Guid? SentById { get; set; }
     public AppUser? SentBy { get; set; }
 
-    public DateTimeOffset SentAt { get; set; }
+    public DateTime SentAt { get; set; }
     public MessageStatus Status { get; set; }
 
     /// <summary>Only meaningful for inbound messages; null = unread.</summary>
-    public DateTimeOffset? ReadAt { get; set; }
+    public DateTime? ReadAt { get; set; }
 }

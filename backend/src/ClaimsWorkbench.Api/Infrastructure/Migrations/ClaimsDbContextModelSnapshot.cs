@@ -132,7 +132,7 @@ namespace ClaimsWorkbench.Api.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<DateTimeOffset?>("ClosedAt")
+                    b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Currency")
@@ -180,10 +180,10 @@ namespace ClaimsWorkbench.Api.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
-                    b.Property<DateTimeOffset>("ReportedAt")
+                    b.Property<DateTime>("ReportedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset>("SlaDueDate")
+                    b.Property<DateTime>("SlaDueDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
@@ -224,7 +224,7 @@ namespace ClaimsWorkbench.Api.Infrastructure.Migrations
                     b.Property<Guid>("ClaimId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("CreatedById")
@@ -286,7 +286,7 @@ namespace ClaimsWorkbench.Api.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<DateTimeOffset>("UploadedAt")
+                    b.Property<DateTime>("UploadedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("UploadedById")
@@ -415,13 +415,13 @@ namespace ClaimsWorkbench.Api.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<DateTimeOffset?>("ReadAt")
+                    b.Property<DateTime?>("ReadAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("RepairerId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("SentAt")
+                    b.Property<DateTime>("SentAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("SentById")

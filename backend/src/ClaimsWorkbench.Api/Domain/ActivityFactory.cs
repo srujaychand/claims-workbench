@@ -29,15 +29,15 @@ public static partial class ActivityFactory
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public static ClaimActivity Created(Guid claimId, DateTimeOffset at) =>
+    public static ClaimActivity Created(Guid claimId, DateTime at) =>
         New(claimId, ActivityType.Created, null, at, "Claim created", new { });
 
-    public static ClaimActivity Assigned(Guid claimId, Guid byId, DateTimeOffset at, UserRef? fromAdjuster, UserRef toAdjuster) =>
+    public static ClaimActivity Assigned(Guid claimId, Guid byId, DateTime at, UserRef? fromAdjuster, UserRef toAdjuster) =>
         New(claimId, ActivityType.Assigned, byId, at,
             fromAdjuster is null ? $"Assigned to {toAdjuster.Name}" : $"Reassigned from {fromAdjuster.Name} to {toAdjuster.Name}",
             new { fromAdjuster, toAdjuster });
 
-    public static ClaimActivity StatusChanged(Guid claimId, Guid byId, DateTimeOffset at, ClaimStatus from, ClaimStatus to,
+    public static ClaimActivity StatusChanged(Guid claimId, Guid byId, DateTime at, ClaimStatus from, ClaimStatus to,
         string? reason = null, MoneyData? approvedAmount = null)
     {
         // reason? and approvedAmount? are optional keys in the contract: include them only when present.
@@ -47,26 +47,26 @@ public static partial class ActivityFactory
         return New(claimId, ActivityType.StatusChanged, byId, at, $"Status changed from {Display(from)} to {Display(to)}", data);
     }
 
-    public static ClaimActivity ClaimUpdated(Guid claimId, Guid byId, DateTimeOffset at, IReadOnlyList<string> changedFields) =>
+    public static ClaimActivity ClaimUpdated(Guid claimId, Guid byId, DateTime at, IReadOnlyList<string> changedFields) =>
         New(claimId, ActivityType.ClaimUpdated, byId, at, $"Claim details updated ({string.Join(", ", changedFields)})", new { changedFields });
 
-    public static ClaimActivity NoteAdded(Guid claimId, Guid byId, DateTimeOffset at, string text) =>
+    public static ClaimActivity NoteAdded(Guid claimId, Guid byId, DateTime at, string text) =>
         New(claimId, ActivityType.NoteAdded, byId, at, "Note added", new { text });
 
-    public static ClaimActivity DocumentUploaded(Guid claimId, Guid byId, DateTimeOffset at, ClaimDocument document) =>
+    public static ClaimActivity DocumentUploaded(Guid claimId, Guid byId, DateTime at, ClaimDocument document) =>
         New(claimId, ActivityType.DocumentUploaded, byId, at, $"Document uploaded: {document.FileName}",
             new { documentId = document.Id, fileName = document.FileName, category = document.Category });
 
-    public static ClaimActivity MessageSent(Guid claimId, Guid byId, DateTimeOffset at, Guid messageId, RepairerRef repairer) =>
+    public static ClaimActivity MessageSent(Guid claimId, Guid byId, DateTime at, Guid messageId, RepairerRef repairer) =>
         New(claimId, ActivityType.MessageSent, byId, at, $"Message sent to {repairer.Name}", new { messageId, repairer });
 
-    public static ClaimActivity MessageReceived(Guid claimId, DateTimeOffset at, Guid messageId, RepairerRef repairer) =>
+    public static ClaimActivity MessageReceived(Guid claimId, DateTime at, Guid messageId, RepairerRef repairer) =>
         New(claimId, ActivityType.MessageReceived, null, at, $"Message received from {repairer.Name}", new { messageId, repairer });
 
     /// <summary>"UnderReview" → "Under Review".</summary>
     public static string Display(ClaimStatus status) => PascalWords().Replace(status.ToString(), " $1");
 
-    private static ClaimActivity New(Guid claimId, ActivityType type, Guid? byId, DateTimeOffset at, string summary, object data) => new()
+    private static ClaimActivity New(Guid claimId, ActivityType type, Guid? byId, DateTime at, string summary, object data) => new()
     {
         Id = Guid.CreateVersion7(at),
         ClaimId = claimId,

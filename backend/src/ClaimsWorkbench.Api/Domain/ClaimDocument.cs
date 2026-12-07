@@ -15,5 +15,5 @@ public class ClaimDocument
     public DocumentCategory Category { get; set; }
     public Guid UploadedById { get; set; }
     public AppUser UploadedBy { get; set; } = null!;
-    public DateTimeOffset UploadedAt { get; set; }
+    public DateTime UploadedAt { get; set; }
 }

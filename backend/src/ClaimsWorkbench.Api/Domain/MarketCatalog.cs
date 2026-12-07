@@ -20,7 +20,7 @@ public sealed class MarketCatalog
 
     public MarketSettings this[Market market] => _markets[market];
 
-    public DateTimeOffset SlaDueDate(Market market, DateTimeOffset reportedAt) => reportedAt.AddDays(_markets[market].SlaDays);
+    public DateTime SlaDueDate(Market market, DateTime reportedAt) => reportedAt.AddDays(_markets[market].SlaDays);
 
     public static MarketCatalog FromConfiguration(IConfiguration configuration) =>
         new(configuration.GetSection("Markets").Get<Dictionary<Market, MarketSettings>>() ?? []);

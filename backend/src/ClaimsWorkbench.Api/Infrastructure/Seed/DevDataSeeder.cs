@@ -21,7 +21,7 @@ public sealed partial class DevDataSeeder(
     private static readonly ClaimStatus[] AllStatuses = Enum.GetValues<ClaimStatus>();
     private static readonly Market[] AllMarkets = Enum.GetValues<Market>();
 
-    private DateTimeOffset _now;
+    private DateTime _now;
 
     public static async Task RunAsync(IServiceProvider services)
     {
@@ -39,7 +39,7 @@ public sealed partial class DevDataSeeder(
             return;
         }
 
-        _now = DateTimeOffset.UtcNow;
+        _now = DateTime.UtcNow;
         var (supervisors, adjusters) = await SeedUsersAsync();
         var repairers = SeedRepairers();
         var policies = SeedPolicies();
@@ -142,7 +142,7 @@ public sealed partial class DevDataSeeder(
     private List<Policy> SeedPolicies()
     {
         var policies = new List<Policy>();
-        var today = DateOnly.FromDateTime(_now.UtcDateTime);
+        var today = DateOnly.FromDateTime(_now);
         for (var p = 0; p < 20; p++)
         {
             var market = AllMarkets[p % AllMarkets.Length];
@@ -206,9 +206,9 @@ public sealed partial class DevDataSeeder(
 
             // Spread report dates 1–38 days back; with 21–45 day SLAs some open claims are overdue or due soon.
             var reportedAt = _now.AddDays(-(1 + i * 11 % 38)).AddHours(-(i % 9));
-            var lossDate = policy.ExpiryDate < DateOnly.FromDateTime(reportedAt.UtcDateTime)
+            var lossDate = policy.ExpiryDate < DateOnly.FromDateTime(reportedAt)
                 ? policy.ExpiryDate.AddDays(10 + i % 20)                      // after expiry → not covered
-                : DateOnly.FromDateTime(reportedAt.UtcDateTime).AddDays(-(1 + i % 5));
+                : DateOnly.FromDateTime(reportedAt).AddDays(-(1 + i % 5));
             var thirdParty = i % 4 == 3;
             var estimated = Math.Round((lossType == LossType.Motor ? 500m + i * 337 % 14_000 : 2_000m + i * 2_731 % 78_000) * scale, 2);
 
@@ -256,7 +256,7 @@ public sealed partial class DevDataSeeder(
         var path = StatusPath(claim.Status, i);
         var end = claim.Status == ClaimStatus.Closed ? claim.ReportedAt + (_now - claim.ReportedAt) * 0.8 : _now.AddHours(-1);
         var steps = path.Count + 3;
-        DateTimeOffset At(int step) => claim.ReportedAt + (end - claim.ReportedAt) * step / steps;
+        DateTime At(int step) => claim.ReportedAt + (end - claim.ReportedAt) * step / steps;
 
         db.ClaimActivities.Add(ActivityFactory.Created(claim.Id, claim.ReportedAt));
         if (adjuster is null) return;   // New: not yet assigned

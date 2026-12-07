@@ -15,7 +15,7 @@ public class ClaimActivity
     public Guid? CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
 
-    public DateTimeOffset CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
     public string Summary { get; set; } = "";
     public string DataJson { get; set; } = "{}";
 }
