@@ -2,15 +2,10 @@ using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Logging;
 using ClaimsWorkbench.Api.Common.Results;
 using ClaimsWorkbench.Api.Domain;
+using ClaimsWorkbench.Api.Dtos;
 using Microsoft.AspNetCore.Identity;
 
-namespace ClaimsWorkbench.Api.Features.Auth;
-
-public interface IAuthService
-{
-    Task<ServiceResult<LoginResponse>> LoginAsync(LoginRequest request);
-    Task<ServiceResult<UserDto>> GetCurrentUserAsync(CurrentUser currentUser);
-}
+namespace ClaimsWorkbench.Api.Services;
 
 /// <summary>
 /// Login and current-user lookup. Identity's <see cref="UserManager{TUser}"/> is the data layer for users

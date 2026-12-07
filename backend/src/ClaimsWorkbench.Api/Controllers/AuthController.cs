@@ -1,9 +1,11 @@
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Results;
+using ClaimsWorkbench.Api.Dtos;
+using ClaimsWorkbench.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClaimsWorkbench.Api.Features.Auth;
+namespace ClaimsWorkbench.Api.Controllers;
 
 [Route("api/v1/auth")]
 public sealed class AuthController(IAuthService auth) : ApiControllerBase

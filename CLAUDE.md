@@ -69,16 +69,16 @@ Notifications, async reporting, outbox/background workers, SLA monitoring job, r
 ```
 backend/
   src/ClaimsWorkbench.Api/
-    Features/
-      Auth/          controllers, DTOs, token service
-      Claims/        caseload, detail, edit, transitions, assignment
-      Activities/    timeline, notes
-      Documents/     upload/download, IFileStorage
-      Messaging/     repairer messages, IRepairerGateway
-      Reference/     repairers, adjusters, markets
-    Domain/          entities, enums, ClaimStateMachine
-    Infrastructure/  DbContext, EF configurations, migrations, repositories, seed, file storage
-    Common/          ProblemDetails mapping, auth helpers, paging
+    Controllers/     one controller per resource (Auth, Claims, Activities, Documents, Messages, Reference)
+    Services/        I<X>Service + <X>Service (one file each), outside-system interfaces
+                     (IPolicyService, IRepairerGateway, IFileStorage), business rules (ClaimAccess)
+    Repositories/    I<X>Repository + <X>Repository (one file each), read models: the DB layer
+    Mappers/         <X>Mapper: entity / read model → DTO
+    Dtos/            request and response shapes, one file per resource
+    Domain/          entities, enums, ClaimStateMachine, ClaimRules, ActivityFactory
+    Infrastructure/  DbContext, EF configurations, migrations, seed, outside-system adapters
+                     (seeded policy service, fake repairer gateway, local file storage)
+    Common/          ProblemDetails mapping, auth helpers, logging, results, paging
   tests/ClaimsWorkbench.Tests/
 frontend/
   src/app/
@@ -96,10 +96,11 @@ docs/
 
 | Layer | Owns | Must not |
 |---|---|---|
-| **Controller** (`Features/<X>/…Controller`) | HTTP only: routes, model binding, `[Authorize]` role attributes, `If-Match`/`ETag` headers, mapping a service result to a status code and ProblemDetails | Contain business rules, call a repository or `DbContext` |
-| **Service** (`I<X>Service` + implementation in `Features/<X>/`) | Business logic: claim access checks, state machine, validation beyond model binding, building activities, mapping to DTOs. Returns a result (success or a typed error), never an HTTP type | Use `DbContext` directly, know about HTTP |
-| **Repository** (`I<X>Repository` in `Features/<X>/`, implementation in `Infrastructure/Repositories/`) | Data access: queries (filter, sort, page, projections), loading aggregates, adding rows, `SaveChangesAsync` (one call per use case, so a change and its activity share a transaction) | Contain business rules |
+| **Controller** (`Controllers/`) | HTTP only: routes, model binding, `[Authorize]` role attributes, `If-Match`/`ETag` headers, mapping a service result to a status code and ProblemDetails | Contain business rules, call a repository or `DbContext` |
+| **Service** (`Services/`: `I<X>Service` + `<X>Service`) | Business logic: claim access checks, state machine, validation beyond model binding, building activities, calling a mapper (`Mappers/`) to produce DTOs. Returns a result (success or a typed error), never an HTTP type | Use `DbContext` directly, know about HTTP |
+| **Repository** (`Repositories/`: `I<X>Repository` + `<X>Repository`) | Data access: queries (filter, sort, page, projections), loading aggregates, adding rows, `SaveChangesAsync` (one call per use case, so a change and its activity share a transaction) | Contain business rules |
 
+- **Organised by layer:** all controllers in `Controllers/`, services in `Services/`, repositories in `Repositories/`, mappers in `Mappers/`, DTOs in `Dtos/`. Each interface and each implementation has its own file.
 - Repositories are **specific, not generic**: methods named for the use case (`GetCaseloadPageAsync`, `GetForUpdateAsync`), not `GetAll`/`Find(predicate)`.
 - **Auth exception:** Identity's `UserManager` already is the data layer for users, so `IAuthService` uses it instead of a user repository.
 

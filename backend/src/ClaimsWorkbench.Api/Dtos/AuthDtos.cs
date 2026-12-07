@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace ClaimsWorkbench.Api.Features.Auth;
+namespace ClaimsWorkbench.Api.Dtos;
 
 /// <summary>
 /// Request DTOs are classes with init-only properties (not positional records) so that validation

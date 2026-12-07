@@ -1,7 +1,7 @@
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Results;
 
-namespace ClaimsWorkbench.Api.Features.Claims;
+namespace ClaimsWorkbench.Api.Services;
 
 /// <summary>
 /// Resource-based authorisation for claims (CLAUDE.md §8), enforced in the service layer:

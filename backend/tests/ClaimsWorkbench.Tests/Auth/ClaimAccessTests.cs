@@ -1,7 +1,7 @@
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Results;
 using ClaimsWorkbench.Api.Domain;
-using ClaimsWorkbench.Api.Features.Claims;
+using ClaimsWorkbench.Api.Services;
 
 namespace ClaimsWorkbench.Tests.Auth;
 

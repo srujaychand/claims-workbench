@@ -3,7 +3,7 @@ using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Errors;
 using ClaimsWorkbench.Api.Common.Logging;
 using ClaimsWorkbench.Api.Domain;
-using ClaimsWorkbench.Api.Features.Auth;
+using ClaimsWorkbench.Api.Services;
 using ClaimsWorkbench.Api.Infrastructure;
 using ClaimsWorkbench.Api.Infrastructure.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

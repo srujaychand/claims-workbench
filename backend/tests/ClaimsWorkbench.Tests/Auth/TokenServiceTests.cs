@@ -2,7 +2,7 @@ using System.Security.Claims;
 using SecurityClaim = System.Security.Claims.Claim;
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Domain;
-using ClaimsWorkbench.Api.Features.Auth;
+using ClaimsWorkbench.Api.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 

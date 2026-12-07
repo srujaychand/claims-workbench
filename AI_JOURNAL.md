@@ -330,3 +330,24 @@ Offered a middle option: a few targeted query interfaces.
 - `ClaimErrors` holds the claim error titles and details from the contract. The claim service and repository use these in step 6.
 
 **Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. Access tests cover own claim, another adjuster's claim (exact 403 title/detail), unassigned claim, supervisor on assigned and unassigned, caseload scope and the 404 error kind.
+
+---
+
+## 2026-12-07 02:05 — Folder structure: organise by layer
+
+**I asked:** Should mappers sit in one place, or with their feature (repository, service and mapper together per domain)?
+
+**AI proposed:** Feature folders (`Features/Claims/` holding controller, service, repository interface, mapper and DTOs). A change to one feature stays in one folder, mappers are feature-specific, and it matches the original CLAUDE.md §4 layout. I first picked that, then reconsidered.
+
+**I decided:** **Overrode AI.** Organise by layer: all controllers in `Controllers/`, services in `Services/`, repositories in `Repositories/`, plus `Mappers/` and `Dtos/`. Each interface and implementation goes in its own file.
+
+**Why:** Each layer sits in one place, so the controller → service → repository separation is visible at a glance, and it's easy to check that no controller touches a repository.
+
+**AI did:**
+- Moved the committed auth and claim-access code to `Controllers/`, `Services/` and `Dtos/`.
+- Split `IAuthService` and `ITokenService` (+ `IssuedToken`) into their own files.
+- Removed `Features/`.
+- Updated CLAUDE.md §4 (tree, layer table, rule).
+- Repository implementations now live in `Repositories/` with their interfaces, not under `Infrastructure/`. `Infrastructure/` keeps the DbContext, migrations, seed and outside-system adapters.
+
+**Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. No behaviour change.

@@ -5,14 +5,7 @@ using ClaimsWorkbench.Api.Domain;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace ClaimsWorkbench.Api.Features.Auth;
-
-public sealed record IssuedToken(string AccessToken, DateTime ExpiresAt);
-
-public interface ITokenService
-{
-    IssuedToken Issue(AppUser user, string role);
-}
+namespace ClaimsWorkbench.Api.Services;
 
 /// <summary>Issues short-lived HS256 access tokens. No refresh tokens (known gap, docs/FUTURE.md).</summary>
 public sealed class TokenService(JwtOptions options, TimeProvider clock) : ITokenService
