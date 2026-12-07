@@ -233,3 +233,27 @@ Serilog and `Microsoft.Extensions.Compliance.Redaction` noted in `docs/FUTURE.md
 **AI mistake caught during review:** All seeded `Closed` claims took the Declined path, because the alternation used `i % 2` and every Closed index is odd. It now alternates on `i / 8`, giving a mix of settled and declined closures.
 
 **Verified:** checked in psql: 5 claims per status, all 6 markets × both loss types, 8 SLA-overdue, 2 due within 48h, 4 not covered, 10 unread inbound messages, approved amounts only on Approved/Settled/settled-Closed claims, `"fromAdjuster": null` written on first assignment. README emails match the seeded users.
+
+---
+
+## 2026-12-07 00:40 — Step 4: ClaimStateMachine and unit tests
+
+**Asked:** Build step 4 (state machine + unit tests).
+
+**AI did / proposed:**
+- `Domain/ClaimStateMachine.cs` is pure (no DB, no user): the lifecycle table, `TransitionTargets(from)` and `Validate(from, to, reason, approvedAmount, coverageLimit)`. Who may act (adjuster on own claim vs supervisor) stays in the claim service (step 6), which filters the targets into `allowedTransitions`. This keeps the state machine testable and the authorisation rule in one place.
+- `New → Assigned` is in the lifecycle (`IsInLifecycle`) but **not** in `TransitionTargets`, because it happens only through the assign endpoint.
+- `Validate` returns a closed result type that maps straight onto status codes: `Valid`, `InvalidTransition` (→ 422 with `allowedTransitions` and the contract's detail text) or `Invalid` (→ 400 with camelCase field errors).
+- **Order of checks:** an invalid move is reported before field errors. A request for `UnderReview → Settled` with a bad amount returns 422, not 400, because the move itself is the real problem.
+- Field rules: `reason` required (non-blank) for AwaitingInfo/Declined, optional elsewhere, max 1000 chars. `approvedAmount` required for Approved only, > 0, ≤ coverage limit (the limit itself is allowed), and rejected on any other transition. All field errors are reported together.
+
+**Tests (107):**
+- The expected table is written out in the test from CLAUDE.md §5, not read from the implementation.
+- Every allowed pair (8) and every rejected pair (56) of the 8×8 status grid is covered.
+- Also covered: New→Assigned only via assign, Closed has no exits, reason required/optional/length, approved-amount bounds and placement, and multiple errors reported together.
+
+**AI mistake caught during review:** The first version fed approved amounts through `InlineData` doubles. Three cases failed to bind (int literal → `double?`), and money shouldn't pass through floating point anyway. Switched to `TheoryData<decimal>`.
+
+**Verified:**
+- `dotnet build` (0 warnings) and `dotnet test`: 107 passed.
+- **Mutation check:** removing `UnderReview → Declined` from the state machine fails 14 tests; restoring it brings all 107 back to green.
