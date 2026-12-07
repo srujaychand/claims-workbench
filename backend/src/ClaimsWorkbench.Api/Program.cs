@@ -1,10 +1,15 @@
 using System.Text.Json.Serialization;
+using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Errors;
 using ClaimsWorkbench.Api.Common.Logging;
 using ClaimsWorkbench.Api.Domain;
+using ClaimsWorkbench.Api.Features.Auth;
 using ClaimsWorkbench.Api.Infrastructure;
 using ClaimsWorkbench.Api.Infrastructure.Seed;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -22,22 +27,43 @@ builder.Logging.AddJsonConsole(o =>
 
 // ---- Services ----
 builder.Services
-    .AddControllers()
+    // Validation error keys use the JSON (camelCase) names, e.g. "email" not "Email".
+    .AddControllers(o => o.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddWorkbenchProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var connectionString = builder.Configuration.GetConnectionString("Claims")
     ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Claims' is not configured.");
 builder.Services.AddDbContext<ClaimsDbContext>(o => o.UseNpgsql(connectionString));
 // Note: EnableSensitiveDataLogging is deliberately never called (CLAUDE.md §8a).
 
-// Identity data model (users, roles, password hashing). JWT login is added in build step 5.
+// Identity: users, roles, password hashing and lockout (default: 5 failures → 5 minutes).
 builder.Services
     .AddIdentityCore<AppUser>()
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<ClaimsDbContext>();
+
+// Authentication: JWT bearer. Inbound claim mapping off, so "sub"/"role" are read as issued.
+var jwtOptions = JwtOptions.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(jwtOptions);
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = TokenService.ValidationParameters(jwtOptions);
+    });
+
+// Every endpoint requires an authenticated user unless it opts out with [AllowAnonymous] (CLAUDE.md §8).
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Feature services (controller → service → repository, CLAUDE.md §4)
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddSingleton(MarketCatalog.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<DevDataSeeder>();
@@ -62,20 +88,22 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<TraceIdMiddleware>();   // X-Trace-Id on every response, errors included
 app.UseExceptionHandler();                // unhandled → generic 500 ProblemDetails, detail in the log only
-app.UseStatusCodePages();                 // empty 4xx bodies → ProblemDetails
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();                     // /openapi/v1.json
-    app.MapScalarApiReference();          // /scalar/v1
-}
+app.UseStatusCodePages();                 // empty 4xx bodies (401/403 challenges) → ProblemDetails
 
 app.UseRouting();
 app.UseMiddleware<RequestSummaryMiddleware>();
 app.UseCors(AngularCorsPolicy);
+app.UseAuthentication();
+app.UseMiddleware<UserScopeMiddleware>(); // UserId in the log scope once authenticated
 app.UseAuthorization();
 
-app.MapHealthChecks("/health");
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();               // /openapi/v1.json
+    app.MapScalarApiReference().AllowAnonymous();    // /scalar/v1
+}
+
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
 
 app.Run();

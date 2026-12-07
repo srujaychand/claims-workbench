@@ -213,7 +213,7 @@ The detail page shows **approved amount − excess = net payable** as a display 
   "user": { "id": "…", "name": "Priya Sharma", "email": "priya.sharma@protectyou.example", "role": "Adjuster" }
 }
 ```
-`401` with a generic message on bad credentials. It never says which part was wrong. Tokens last 60 minutes; there's no refresh.
+`401` with a generic message (`"Invalid email or password."`) on bad credentials. It never says which part was wrong. After 5 failed attempts the account is locked for 5 minutes; a locked account gets the same `401`. Tokens last 60 minutes; there's no refresh.
 
 #### `GET /api/v1/auth/me`
 `200` → the same `user` object.

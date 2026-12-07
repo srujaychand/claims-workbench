@@ -291,3 +291,30 @@ Offered a middle option: a few targeted query interfaces.
 **Why:** Clear separation of concerns: each layer has one job and can be tested or replaced on its own.
 
 **How the AI's concerns are handled:** Repositories are **specific** (use-case methods such as `GetCaseloadPageAsync`, not a generic `IRepository<T>`), so query composition stays inside the repository. One `SaveChangesAsync` per use case on the shared scoped `DbContext` keeps a change and its activity in one transaction. For auth, Identity's `UserManager` is the data layer (no user repository). The layer table is in `CLAUDE.md` §4.
+
+---
+
+## 2026-12-07 01:35 — Step 5a: authentication (JWT login, /auth/me, roles)
+
+**Asked:** Build step 5 (Identity + JWT login, `/auth/me`, roles, claim access checks). Committed in two parts: auth, then claim access rules.
+
+**AI did / proposed:**
+- **Layering applied** (CLAUDE.md §4): `AuthController` is pass-through → `IAuthService` (business logic, Identity's `UserManager` as data layer) → `ITokenService`. Services return `ServiceResult<T>` / `ServiceError` (no HTTP types). `ApiControllerBase` maps errors to ProblemDetails through the framework factory, so `traceId` is always present.
+- **New dependency (§0.4):** `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15. It's the agreed stack; the alternative of hand-rolled token validation isn't worth the risk.
+- JWT: HS256, 60 minutes, claims `sub`/`name`/`email`/`role`. Inbound claim mapping is off, so the API reads exactly what it issues. The signing key must be ≥ 32 bytes, and issuer/audience must be set, or the app **fails at startup**.
+- **Fallback authorisation policy:** every endpoint requires an authenticated user unless marked `[AllowAnonymous]` (login, `/health`, dev-only OpenAPI/Scalar). New endpoints are secure by default.
+- **Login hardening:** one generic 401 for unknown user, wrong password, locked out or no role. **Identity lockout on** (5 failures → 5 minutes). Contract updated to say so. Failed logins log at Warning with the **masked** email (`l***@protectyou.example`) and a reason; successful logins log the user ID only.
+- `UserId` is now added to the log scope after authentication, completing the §8a scope (TraceId + UserId).
+
+**I asked:** Remove the CLAUDE.md reference from the token-expiry startup error. Done: runtime messages don't cite internal docs.
+
+**AI mistakes caught during review:**
+- Validation attributes were placed on record *properties* (`[property: Required]`). MVC throws for that on positional records, so **every login returned 500**. Caught by the end-to-end check; it also confirmed the 500 body is generic with no exception text.
+- Validation error keys came out PascalCase (`Email`) but the contract uses camelCase. Fix: `SystemTextJsonValidationMetadataProvider`, plus request DTOs as **classes with init-only properties** (the provider doesn't rename record constructor parameters). Request DTOs follow this from now on.
+- `Claim` (domain) clashed with `System.Security.Claims.Claim`. It's aliased as `SecurityClaim` where both are needed.
+
+**Verified:**
+- `dotnet build` (0 warnings) and `dotnet test` 128/128: state machine, plus token issue/validate/expiry/wrong key, startup key checks, role parsing and email masking.
+- End to end against Postgres: login 200 with `expiresAt` in `…Z` and the user DTO (adjuster and supervisor); `/auth/me` 200.
+- Rejections: no token, bad token, wrong password and unknown user are identical 401 ProblemDetails; bad body → 400 with camelCase keys; lockout → 401 after 5 failures; `/health` anonymous 200.
+- Logs: UserId in scope on authenticated requests; no passwords, tokens or full emails.

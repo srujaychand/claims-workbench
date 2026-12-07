@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Security.Claims;
+using ClaimsWorkbench.Api.Common.Auth;
 
 namespace ClaimsWorkbench.Api.Common.Logging;
 
@@ -29,7 +29,7 @@ public sealed partial class RequestSummaryMiddleware(RequestDelegate next, ILogg
         {
             var status = failed ? StatusCodes.Status500InternalServerError : context.Response.StatusCode;
             var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(unmatched)";
-            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "-";
+            var userId = context.User.GetUserIdOrNull() ?? "-";
             var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
             LogRequest(logger, LevelFor(status), context.Request.Method, route, status, elapsedMs, userId);
