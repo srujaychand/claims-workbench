@@ -26,7 +26,7 @@
   <dl class="list">
     <dt>Estimated</dt>
     <dd>{{ c.estimatedAmount | money }}</dd>
-    <dt>Approved</dt>
+    <dt>Approved loss <span class="hint">(before excess)</span></dt>
     <dd>{{ c.approvedAmount ? (c.approvedAmount | money) : 'Not approved yet' }}</dd>
     @if (netPayable(); as net) {
       <dt>Net payable</dt>

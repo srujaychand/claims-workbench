@@ -686,3 +686,10 @@ The generator also copied the upload form's `category` comment onto the whole re
 - No "unsaved changes" guard when leaving the page.
 - The Back link always goes to `/caseload`, so caseload filters are not restored.
 - No contract change.
+
+## 2026-12-07 21:13 — Approved amount vs net payable
+**Asked:** looking at the policy card (Estimated £4,544, Approved £4,089.60, Net payable £3,839.60), shouldn't "approved" be the net payable?
+**AI proposed:** keep the usual insurance model: approved = the agreed loss **before** excess; net payable = approved − excess (display only, contract §4). The label "Approved" doesn't say that, so an adjuster could enter the net figure and the excess would be deducted twice. Options: (a) clearer labels; (b) labels plus a `netPayable` field from the API so the browser does no money arithmetic (contract change); (c) make approved mean net payable (simpler, but the coverage-limit check and the timeline would no longer describe the agreed loss).
+**AI pushed back on:** option (c).
+**I decided:** (a) clearer labels only. The policy card shows "Approved loss (before excess)". The approve dialog field is "Approved loss (before excess)", with the hint "The £X excess is deducted from this. Coverage limit: £Y". No contract or backend change.
+**Why:** the model is right; only the wording was ambiguous. Moving net payable to the API isn't worth a contract change inside the time box.

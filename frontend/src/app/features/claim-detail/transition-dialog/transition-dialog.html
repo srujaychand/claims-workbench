@@ -21,12 +21,15 @@
 
     @if (needsAmount) {
       <mat-form-field>
-        <mat-label>Approved amount</mat-label>
+        <mat-label>Approved loss (before excess)</mat-label>
         <span matTextPrefix class="currency">{{ claim()?.estimatedAmount?.currency }}&nbsp;</span>
         <input matInput type="number" formControlName="approvedAmount" min="0.01" step="0.01" required />
-        <mat-hint>Coverage limit: {{ claim()?.policy?.coverageLimit | money }}</mat-hint>
+        <mat-hint>
+          The {{ claim()?.policy?.excess | money }} excess is deducted from this. Coverage limit:
+          {{ claim()?.policy?.coverageLimit | money }}
+        </mat-hint>
         @if (c.approvedAmount.hasError('required')) {
-          <mat-error>Enter the approved amount.</mat-error>
+          <mat-error>Enter the approved loss.</mat-error>
         } @else if (c.approvedAmount.hasError('min')) {
           <mat-error>The amount must be more than 0.</mat-error>
         } @else if (c.approvedAmount.hasError('max')) {
