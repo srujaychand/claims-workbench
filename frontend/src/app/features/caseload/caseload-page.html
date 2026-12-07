@@ -1,0 +1,142 @@
+<pv-page-header [title]="title()" [subtitle]="auth.isSupervisor() ? 'Every claim across all markets' : 'Claims assigned to you'" />
+
+<section class="summary" aria-label="Summary">
+  @let s = summary.value();
+  <pv-stat-tile label="Open" tone="brand" [value]="s?.open ?? null" />
+  <pv-stat-tile
+    label="SLA overdue"
+    tone="danger"
+    [value]="s?.slaOverdue ?? null"
+    [selectable]="true"
+    [selected]="overdueSelected()"
+    (toggled)="toggleOverdue()"
+  />
+  <pv-stat-tile label="Due in 48 hours" tone="warning" [value]="s?.dueIn48h ?? null" />
+  <pv-stat-tile label="Awaiting me" tone="brand" [value]="s?.awaitingMe ?? null" />
+  <pv-stat-tile
+    label="Awaiting info"
+    [value]="s?.awaitingOthers ?? null"
+    [selectable]="true"
+    [selected]="awaitingInfoSelected()"
+    (toggled)="toggleAwaitingInfo()"
+  />
+  <pv-stat-tile label="Unread messages" [value]="s?.unreadMessages ?? null" />
+</section>
+
+<pv-caseload-filters
+  [query]="query()"
+  [isSupervisor]="auth.isSupervisor()"
+  [adjusters]="adjusters.value() ?? []"
+  (changed)="update($event)"
+/>
+
+@if (error(); as e) {
+  <div class="error">
+    <pv-error-banner [error]="e" />
+    <button mat-button type="button" (click)="retry()">Try again</button>
+  </div>
+}
+
+<section class="card" aria-label="Claims">
+  <div class="progress">
+    @if (claims.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading claims" />
+    }
+  </div>
+
+  <div class="table-scroll">
+    <table
+      mat-table
+      [dataSource]="page()?.items ?? []"
+      matSort
+      matSortDisableClear
+      [matSortActive]="sortActive()"
+      [matSortDirection]="sortDirection()"
+      (matSortChange)="onSort($event)"
+    >
+      <ng-container matColumnDef="claimNumber">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Claim</th>
+        <td mat-cell *matCellDef="let c">
+          <a class="claim-link" [routerLink]="['/claims', c.id]">{{ c.claimNumber }}</a>
+          <div class="sub">{{ c.lossType }} · {{ c.market }}</div>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="claimant">
+        <th mat-header-cell *matHeaderCellDef>Claimant</th>
+        <td mat-cell *matCellDef="let c">{{ c.claimantName }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let c"><pv-status-tag [status]="c.status" /></td>
+      </ng-container>
+
+      <ng-container matColumnDef="priority">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Priority</th>
+        <td mat-cell *matCellDef="let c"><pv-priority-tag [priority]="c.priority" /></td>
+      </ng-container>
+
+      <ng-container matColumnDef="adjuster">
+        <th mat-header-cell *matHeaderCellDef>Adjuster</th>
+        <td mat-cell *matCellDef="let c">
+          @if (c.assignedAdjuster; as a) {
+            {{ a.name }}
+          } @else {
+            <span class="muted">Unassigned</span>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="slaDueDate">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>SLA due</th>
+        <td mat-cell *matCellDef="let c">
+          <div>{{ c.slaDueDate | date: 'd MMM y' }}</div>
+          @if (c.isSlaOverdue) {
+            <pv-tag tone="danger">Overdue</pv-tag>
+          } @else {
+            <div class="sub">{{ c.daysOpen }} {{ c.daysOpen === 1 ? 'day' : 'days' }} open</div>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="estimatedAmount">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="numeric">Estimate</th>
+        <td mat-cell *matCellDef="let c" class="numeric">{{ c.estimatedAmount | money }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="unread">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Unread messages</span></th>
+        <td mat-cell *matCellDef="let c">
+          @if (c.unreadMessageCount > 0) {
+            <span class="unread" [attr.aria-label]="c.unreadMessageCount + ' unread repairer messages'">
+              <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+              {{ c.unreadMessageCount }}
+            </span>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns()" [class.overdue]="row.isSlaOverdue"></tr>
+    </table>
+  </div>
+
+  @if (page(); as p) {
+    @if (p.totalCount === 0 && !claims.isLoading()) {
+      <div class="empty">
+        <mat-icon aria-hidden="true">inbox</mat-icon>
+        <p>{{ filtered() ? 'No claims match these filters.' : 'No claims here yet.' }}</p>
+      </div>
+    }
+    <mat-paginator
+      [length]="p.totalCount"
+      [pageIndex]="(query().page ?? 1) - 1"
+      [pageSize]="query().pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      showFirstLastButtons
+      (page)="onPage($event)"
+      aria-label="Claims pages"
+    />
+  }
+</section>

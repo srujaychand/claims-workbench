@@ -1,0 +1,20 @@
+<header>
+  <mat-toolbar class="toolbar">
+    <a routerLink="/caseload" class="home" aria-label="Caseload"><pv-brand-mark [inverse]="true" /></a>
+    <span class="spacer"></span>
+    @if (auth.user(); as user) {
+      <span class="user">
+        <span class="user-name">{{ user.name }}</span>
+        <span class="user-role">{{ user.role }}</span>
+      </span>
+    }
+    <button mat-button type="button" (click)="auth.logout()">
+      <mat-icon>logout</mat-icon>
+      Sign out
+    </button>
+  </mat-toolbar>
+  <div class="accent-stripe" aria-hidden="true"></div>
+</header>
+<main class="content">
+  <router-outlet />
+</main>

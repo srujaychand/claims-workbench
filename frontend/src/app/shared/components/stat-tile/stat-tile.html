@@ -1,0 +1,11 @@
+@if (selectable()) {
+  <button type="button" class="tile" [attr.data-tone]="tone()" [attr.aria-pressed]="selected()" (click)="toggled.emit()">
+    <span class="value">{{ value() ?? '–' }}</span>
+    <span class="label">{{ label() }}</span>
+  </button>
+} @else {
+  <div class="tile" [attr.data-tone]="tone()">
+    <span class="value">{{ value() ?? '–' }}</span>
+    <span class="label">{{ label() }}</span>
+  </div>
+}

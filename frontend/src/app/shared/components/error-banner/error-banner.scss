@@ -1,0 +1,30 @@
+.banner {
+  display: flex;
+  gap: var(--pv-space-3);
+  padding: var(--pv-space-3) var(--pv-space-4);
+  border-radius: var(--pv-radius-md);
+  border-left: var(--pv-space-1) solid var(--pv-color-danger);
+  background: var(--pv-color-danger-surface);
+  color: var(--pv-color-ink);
+}
+
+.icon {
+  color: var(--pv-color-danger);
+  flex: none;
+}
+
+.text {
+  min-width: 0;
+}
+
+.message {
+  margin: 0;
+  font-weight: var(--pv-font-weight-medium);
+}
+
+.reference {
+  margin: var(--pv-space-1) 0 0;
+  font-size: var(--pv-font-size-sm);
+  color: var(--pv-color-text-muted);
+  overflow-wrap: anywhere;
+}

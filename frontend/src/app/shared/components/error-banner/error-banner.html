@@ -1,0 +1,11 @@
+@if (error(); as e) {
+  <div class="banner" role="alert">
+    <mat-icon class="icon" aria-hidden="true">error</mat-icon>
+    <div class="text">
+      <p class="message">{{ e.message }}</p>
+      @if (e.traceId) {
+        <p class="reference">Reference: <code>{{ e.traceId }}</code></p>
+      }
+    </div>
+  </div>
+}

@@ -213,6 +213,7 @@ docs/
 ## 9. Frontend rules
 
 - Standalone components, feature folders, lazy-loaded routes.
+- **Component files:** styles always in a separate `.scss` (`styleUrl`), using only `var(--pv-…)` tokens from `src/styles/_tokens.scss`; templates in a separate `.html` (`templateUrl`) unless the template is a single line.
 - One service per API resource (`ClaimsApi`, `DocumentsApi`, …), using `HttpClient`.
 - **Interceptors:** send API requests with credentials (the session cookie); handle `401` (redirect to login); map ProblemDetails to user-friendly messages.
 - **Reactive Forms** with validation that mirrors the backend. The backend stays authoritative.

@@ -596,3 +596,31 @@ The generator also copied the upload form's `category` comment onto the whole re
 - `ng build` (lazy chunks for login, shell, caseload) and `ng test` 8/8.
 - Browser at localhost:4200: `/caseload` signed out → login with `returnUrl`; sign in as an adjuster → caseload with name and role; reload keeps the session (cookie + `/auth/me`); `document.cookie` does not show `pv_access`, web storage is empty; Sign out → login with "You have signed out"; wrong password → server message with trace reference.
 **Time box:** step 8 took longer than planned because of the cookie switch; the caseload page is a placeholder until step 9.
+
+---
+
+## 2026-12-07 20:23 — Step 9: caseload page
+
+**Asked:** Start step 9.
+**AI proposed:**
+- `ClaimsApi` (list, summary) and `ReferenceApi` (adjusters, repairers); models typed from contract §3–§5.2, with enum values as `const` arrays for the filter options.
+- **All page state in the URL query** (filters, sort, page, page size), so refresh, the back button and shared links keep the view. `parseCaseloadQuery` drops unknown values so a hand-edited URL can't cause a 400. `assignedTo` is only read for supervisors. Unit-tested.
+- Data loaded with `rxResource`. The previous page stays on screen while the next loads (no empty flash). Errors use the shared error banner with Try again.
+- Six summary tiles. Two of them are quick filters because they match one filter exactly: "SLA overdue" → `slaOverdue=true`, "Awaiting info" → `status=AwaitingInfo`. "Awaiting me" stays display-only: its definition includes "has unread messages", which no list filter expresses. Copying the rule into the UI would put a business rule in a component (§9).
+- New reusable components: `pv-tag` (tones mapped to tokens), `pv-status-tag`, `pv-priority-tag`, `pv-stat-tile`. Pipes: `enumLabel` ("UnderReview" → "Under review") and `money` (locale formatting of `{ amount, currency }`). The status-to-colour map is presentation only.
+- Filter bar as its own component in the feature folder. Search is debounced (300 ms).
+- Supervisor extras: Adjuster column and an adjuster filter (All / Unassigned / each adjuster with open count, from `GET /adjusters`). Adjusters never call that endpoint.
+**I asked (mid-step):** "Can we write a separate CSS file instead of inline? Can the template be a separate file? Does it really need another file?"
+**AI answered:** Not required by Angular; it's a convention. Recommended: styles always in a `.scss` file; templates in `.html` unless a single line (a one-line `<pv-tag>` doesn't earn its own file).
+**I decided:** Accepted. Rule added to CLAUDE.md §9. The step-8 components (error banner, brand mark, page header, app shell, root) were converted in this commit.
+**Verified:**
+- `ng build`; `ng test` 17/17.
+- Browser as adjuster (Liam): 6 own claims, summary counts; "Awaiting info" tile filters to 3 and shows pressed; priority sort.
+- Browser as supervisor (Sarah):
+  - 35 open with the Adjuster column;
+  - search "clarke" → 3;
+  - SLA overdue toggle with `-priority` sort;
+  - Unassigned → 5 New claims;
+  - `pageSize=10&page=2` → "11 – 20 of 35".
+- Fixed after review: long claim numbers wrapped in narrow columns.
+**Known gaps:** claim links go to `/claims/{id}`, which arrives in step 10 (it redirects to the caseload until then). No contract change.

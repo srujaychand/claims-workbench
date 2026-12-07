@@ -6,6 +6,6 @@ import { RouterOutlet } from '@angular/router';
   imports: [RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<router-outlet />',
-  styles: ':host { display: block; height: 100%; }',
+  styleUrl: './app.scss',
 })
 export class App {}

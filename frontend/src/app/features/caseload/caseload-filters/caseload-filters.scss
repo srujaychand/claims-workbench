@@ -1,0 +1,15 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pv-space-3);
+}
+
+mat-form-field {
+  width: 160px;
+}
+
+.search {
+  flex: 1 1 280px;
+  min-width: 240px;
+}
