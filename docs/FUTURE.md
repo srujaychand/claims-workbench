@@ -1,6 +1,6 @@
 # Future Enhancements
 
-Items deliberately left out of the 4-hour build. Each one has a reason it was deferred and a sketch of how it would fit the current design, so nothing here requires a rewrite.
+Items deliberately left out of the time-boxed build. Each one has a reason it was deferred and a sketch of how it would fit the current design, so nothing here requires a rewrite.
 
 ---
 
@@ -107,3 +107,21 @@ SLA rules per **market** and **loss type** (e.g. motor claims in market X must b
 - **Service extraction:** the modular-monolith boundaries (Claims, Documents, Messaging, Identity) are where Messaging or Notifications could be split out first.
 - **Search:** full-text search over claims, notes and messages.
 - **Localisation:** UI translations, plus per-market date, number and currency formatting.
+
+---
+
+## 9. Outstanding liability exposure and approval authority
+
+**Why deferred:** The definition is a business decision (adjuster estimate vs finance reserve, how excess is treated) that would be agreed with claims finance first. In a real insurer the reserve usually comes from the reserving or finance system.
+
+**Design**
+- **Per claim exposure:** open and undecided (New, Assigned, UnderReview, AwaitingInfo) = estimated amount − excess; Approved and not yet Settled = approved amount − excess; Declined, Settled and Closed = 0. Never below zero.
+- **Totals per currency.** Six markets use different currencies, so totals are never summed across currencies without a dated FX rate source.
+- **Approval authority:** an approval limit per adjuster (and per market). Approving above the limit moves the claim to a supervisor sign-off step instead of straight to Approved.
+
+**API sketch**
+```
+GET /api/v1/claims/summary
+  ... existing counts ...
+  "exposure": [ { "currency": "GBP", "undecided": 182400.00, "approvedUnsettled": 41250.00 }, ... ]
+```

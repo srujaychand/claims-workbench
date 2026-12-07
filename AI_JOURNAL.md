@@ -2,7 +2,7 @@
 
 A running log of how AI (Claude) was used while building the Claims Workbench: what I asked, what the AI proposed, where it pushed back, and what **I** decided and why. Entries where I overrode the AI are marked **Overrode AI**.
 
-Times are IST (UTC+05:30). Time box: 4 hours.
+Times are IST (UTC+05:30). Time spent: about 5 hours of hands-on work (the brief's hard cap), in several sessions between the evening of 6 December and the evening of 7 December. Entry times are when the work or decision happened; some steps were committed later, so a commit in `git log` can be later than the journal entry for the same step.
 
 ---
 
@@ -713,3 +713,21 @@ The generator also copied the upload form's `category` comment onto the whole re
 - ✅ README, contract, FUTURE and journal up to date (no stale token/sessionStorage references found).
 **Not done (optional per §12):** integration tests for 403 (other adjuster's claim, adjuster assigning) and 409 (stale `If-Match`). These were checked by hand only.
 **I decided:** accept the README and docs as above.
+
+---
+
+## 2026-12-07 21:35 — Final review against the brief
+
+**Asked:** Review the repository against the assessment brief and rubric before submitting: what is missing, and what would cost marks?
+
+**AI found:**
+- The README covered how to run the app but not two things the brief says it **must** include: key design decisions, and known gaps with what I would tackle next. The decisions existed only in this journal and the gaps only in `HANDOFF.md` and `docs/FUTURE.md`.
+- One guiding question, outstanding liability exposure, was not addressed anywhere in the code or docs.
+- This journal's header still said "Time box: 4 hours", and didn't explain why some commit times are later than the journal entries for the same steps.
+- Suggested naming approval authority limits as a gap: today any adjuster can approve up to the policy coverage limit.
+
+**I decided:**
+- Added **Key design decisions** and **Known gaps and what I would tackle next** to the README, each decision with the alternative I rejected.
+- Exposure: **documented the design instead of building it** (README and `docs/FUTURE.md` §9). Per claim: estimate less excess while undecided, approved less excess until settled. Totals per currency, never summed across markets. **Why not build it:** I'm at the time cap, and the definition (estimate vs reserve, treatment of excess) is a business decision I'd agree with claims finance first.
+- Corrected the journal header to the real time spent and explained the commit times.
+- Not done: separate ADR files (the decision tables in this journal serve that purpose) and the 403/409 integration tests (first item under "next" in the README).

@@ -97,6 +97,53 @@ With the API running, open **Swagger UI** at http://localhost:5080/swagger (the 
 
 From curl, keep the cookie in a jar: `curl -c jar.txt …/auth/login …`, then `curl -b jar.txt …/claims`.
 
+## Key design decisions
+
+The full reasoning, including where I overrode the AI, is in [`AI_JOURNAL.md`](AI_JOURNAL.md). The API contract is in [`docs/api-contract.md`](docs/api-contract.md).
+
+- **One API, modular monolith** (Claims, Documents, Messaging, Identity), not microservices. One team and one database, so splitting would add distributed transactions and make it harder to run locally without adding anything. The module boundaries are where Messaging or Notifications would be split out first.
+- **Contract first.** REST + OpenAPI, with `docs/api-contract.md` committed before any code. Conventions: `/api/v1`, ProblemDetails errors, enums as strings, UTC dates, money as `{ amount, currency }`. The backend owns the contract; the frontend models mirror it.
+- **PostgreSQL over SQLite** (the AI suggested SQLite for zero setup). Closer to production, and it gives `xmin` as a free concurrency token, `text[]` for adjuster markets and `jsonb` for timeline data. The cost is Docker on the reviewer's machine.
+- **Angular + Angular Material over React.** An adjuster's day is forms and tables: Reactive Forms mirror the backend validation, HTTP interceptors handle the session cookie, errors and trace IDs in one place, router guards protect pages, and Material gives table, sort and paging out of the box. React is more flexible, but I would have had to choose and wire forms, data fetching and routing libraries inside the time box.
+- **Frontend state with signals, no global store.** Caseload filters, sort and page live in the URL (shareable, survive refresh). The claim page has one small store holding the claim and its version, shared by the header, form, dialogs and tabs. NgRx would be overkill for two pages.
+- **Status changes are actions, not field edits.** A server-side state machine with its own endpoint (`POST /claims/{id}/transitions`), reasons required for Awaiting info and Declined, an approved amount required (and capped at the coverage limit) for Approved. The API returns `allowedTransitions`, so the UI only offers valid moves.
+- **Optimistic concurrency.** Every claim write sends `If-Match`; a stale write gets `409`. The UI then loads the latest claim and re-applies only the fields this user changed, so nobody silently overwrites a colleague. Notes, documents and messages never touch the claim row, so they cause no false conflicts.
+- **Synchronous by default.** Everything the adjuster needs to be true immediately is synchronous, and the timeline entry is written in the same transaction as the change (an audit entry that can be lost isn't an audit). Repairer delivery and notifications would move to a transactional outbox and worker; I kept them synchronous to stay in the time box (design in `docs/FUTURE.md`).
+- **Real authentication and authorisation**, not a fake user switcher (the AI's suggestion). Identity + JWT in an HttpOnly cookie; Adjuster and Supervisor roles; adjusters can only see and change their own claims (`403` with a clear message), supervisors see all and assign.
+- **Failure handling.** Every response and log line carries a trace ID, shown in the UI as "Reference: …". 5xx errors never leak exception text. Uploads are checked by size, type and file signature, and the stored file is removed if saving its metadata fails. Dialogs and forms keep what the user typed when a save fails.
+
+### Outstanding liability exposure
+
+Not built in v1. This is how I would add it:
+
+- **Per claim:** what we may still have to pay. For open claims not yet decided (New to Under review, Awaiting info): the estimated amount less the excess. For Approved but not yet Settled: the approved amount less the excess. Declined, Settled and Closed claims carry no exposure.
+- **Totals per currency.** The six markets use different currencies, so totals are never added together without a dated FX rate source.
+- **Where it shows:** an `exposure` list on `GET /claims/summary` (adjuster: own caseload; supervisor: all or one adjuster), shown as a caseload tile. The claim page already shows net payable.
+- **Why it isn't built yet:** the definition (estimate vs reserve, how excess is treated) needs agreeing with claims finance, and in a real insurer the reserve usually comes from the reserving or finance system rather than the adjuster's estimate.
+
+## Known gaps and what I would tackle next
+
+About 5 hours of hands-on work, in several sessions on 6–7 December 2026. I prioritised a complete, secure adjuster workflow with correct concurrency over breadth (notifications, reporting, async delivery).
+
+**Known gaps**
+
+- No integration tests for the `403` (another adjuster's claim) and `409` (stale `If-Match`) paths; these were checked by hand with curl and in the browser. No frontend component or end-to-end tests.
+- No outstanding exposure figures (see above).
+- No approval authority limits: any adjuster can approve up to the policy coverage limit.
+- Repairer messages are sent synchronously, so a slow repairer system would slow the request. Inbound replies are seeded, not received.
+- No "unsaved changes" guard on the claim page, and the Back link does not restore caseload filters.
+- No refresh tokens or server-side revocation; logout only clears the cookie.
+- Net payable is calculated in the browser for display only.
+- Claims are seeded; claim creation (first notice of loss), reopening and document deletion are out of scope.
+
+**Next, in order**
+
+1. Integration tests for the access and conflict rules (`WebApplicationFactory` + a Testcontainers PostgreSQL), because they protect the rules that matter most.
+2. Exposure totals on the caseload summary, and approval authority limits per adjuster (supervisor sign-off above the limit).
+3. Transactional outbox and worker for repairer delivery and notifications (`docs/FUTURE.md` §1, §3).
+4. SLA monitoring job (`docs/FUTURE.md` §4).
+5. Refresh tokens and server-side revocation, then blob storage for documents behind the existing `IFileStorage`.
+
 ## Documentation
 
 | File | Purpose |
