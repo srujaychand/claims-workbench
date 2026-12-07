@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using ClaimsWorkbench.Api.Common.Paging;
 using ClaimsWorkbench.Api.Domain;
@@ -42,21 +43,24 @@ public sealed record PolicySnapshotDto(
     MoneyDto CoverageLimit,
     bool IsLossDateCovered);
 
-/// <summary>Claim detail: a superset of <see cref="ClaimListItemDto"/>.</summary>
+/// <summary>
+/// Claim detail: a superset of <see cref="ClaimListItemDto"/>. System.Text.Json writes a derived type's own
+/// properties first, so these carry order 1 to appear after the list fields (contract §4 order).
+/// </summary>
 public sealed class ClaimDetailDto : ClaimListItemDto
 {
-    public DateOnly LossDate { get; set; }
-    public string LossLocation { get; set; } = "";
-    public string LossDescription { get; set; } = "";
-    public ClaimantType ClaimantType { get; set; }
-    public string? ClaimantEmail { get; set; }
-    public string? ClaimantPhone { get; set; }
-    public string? VehicleRegistration { get; set; }
-    public string? PropertyAddress { get; set; }
-    public DateTime? ClosedAt { get; set; }
-    public PolicySnapshotDto Policy { get; set; } = null!;
-    public IReadOnlyList<ClaimStatus> AllowedTransitions { get; set; } = [];
-    public uint Version { get; set; }
+    [JsonPropertyOrder(1)] public DateOnly LossDate { get; set; }
+    [JsonPropertyOrder(1)] public string LossLocation { get; set; } = "";
+    [JsonPropertyOrder(1)] public string LossDescription { get; set; } = "";
+    [JsonPropertyOrder(1)] public ClaimantType ClaimantType { get; set; }
+    [JsonPropertyOrder(1)] public string? ClaimantEmail { get; set; }
+    [JsonPropertyOrder(1)] public string? ClaimantPhone { get; set; }
+    [JsonPropertyOrder(1)] public string? VehicleRegistration { get; set; }
+    [JsonPropertyOrder(1)] public string? PropertyAddress { get; set; }
+    [JsonPropertyOrder(1)] public DateTime? ClosedAt { get; set; }
+    [JsonPropertyOrder(1)] public PolicySnapshotDto Policy { get; set; } = null!;
+    [JsonPropertyOrder(1)] public IReadOnlyList<ClaimStatus> AllowedTransitions { get; set; } = [];
+    [JsonPropertyOrder(1)] public uint Version { get; set; }
 }
 
 public sealed record ClaimSummaryDto(

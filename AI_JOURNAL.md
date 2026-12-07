@@ -431,3 +431,12 @@ Offered a middle option: a few targeted query interfaces.
 - Activities checked in psql. Logs carry IDs only, with no names, emails or note text.
 
 **Known gap:** `ClaimDetailDto` JSON property order puts the detail-only fields first (cosmetic). Integration tests are still "if time allows".
+
+---
+
+## 2026-12-07 03:45 — ClaimDetail JSON property order
+
+**Asked:** Fix the known gap: in the claim detail JSON, the detail-only fields came before the list fields.
+**AI proposed:** System.Text.Json writes a derived type's own properties before inherited ones. Add `[JsonPropertyOrder(1)]` to the detail-only properties of `ClaimDetailDto`, so the inherited list fields (order 0) come first. The alternative was to stop inheriting and duplicate the list fields, which is more code to keep in step.
+**I decided:** Use the attribute. No contract change; the JSON now follows the contract §4 order.
+**Verified:** `GET /claims/{id}` keys are now in contract order: `id` … `lastActivityAt`, then `lossDate` … `version`.
