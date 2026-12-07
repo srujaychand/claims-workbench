@@ -214,7 +214,7 @@ public sealed partial class DevDataSeeder(
 
             var adjuster = status == ClaimStatus.New
                 ? null
-                : adjusters.Where(a => a.Markets.Contains(market)).ElementAt(i % adjusters.Count(a => a.Markets.Contains(market)));
+                : adjusters.Where(a => a.Markets.Contains(market)).ElementAt(i / AllMarkets.Length % adjusters.Count(a => a.Markets.Contains(market)));   // rotate per market, so each adjuster gets a mix of statuses
 
             var claim = new Claim
             {

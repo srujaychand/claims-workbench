@@ -351,3 +351,11 @@ Offered a middle option: a few targeted query interfaces.
 - Repository implementations now live in `Repositories/` with their interfaces, not under `Infrastructure/`. `Infrastructure/` keeps the DbContext, migrations, seed and outside-system adapters.
 
 **Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. No behaviour change.
+
+---
+
+## 2026-12-07 02:25 — Seed fix: adjuster rotation
+
+**AI mistake caught during review:** While checking the caseload API, Priya's claims were only UnderReview/Approved/Settled, with nothing overdue or awaiting info. The seed picked the adjuster with `i % count`. Claims in one market are every 6th index, so for a two-adjuster market that index is always even, and one adjuster got every claim in it. Now it rotates on `i / 6`. Each adjuster gets 4–5 statuses, and most have overdue claims, which is what the adjuster demo needs.
+
+**Verified:** reseeded; per-adjuster distribution checked in psql (8–10 claims each, 0–3 overdue, 4–5 statuses).
