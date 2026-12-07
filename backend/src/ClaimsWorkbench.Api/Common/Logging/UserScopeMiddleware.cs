@@ -17,7 +17,7 @@ public sealed class UserScopeMiddleware(RequestDelegate next, ILogger<UserScopeM
             return;
         }
 
-        using (logger.BeginScope(new Dictionary<string, object> { ["UserId"] = userId }))
+        using (logger.BeginScope("UserId:{UserId}", userId))
         {
             await next(context);
         }

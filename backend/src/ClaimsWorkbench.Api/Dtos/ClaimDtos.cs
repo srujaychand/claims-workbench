@@ -96,3 +96,67 @@ public sealed class CaseloadQuery
     [FromQuery(Name = "pageSize")]
     public int PageSize { get; init; } = Paging.DefaultPageSize;
 }
+
+/// <summary>
+/// <c>PUT /claims/{id}</c>: the full editable set (full replacement). Status, assignee, approved amount,
+/// policy, market, loss type and claim number are deliberately absent: they can't be changed here.
+/// </summary>
+public sealed class UpdateClaimRequest
+{
+    [Required]
+    public DateOnly? LossDate { get; init; }
+
+    [Required, MaxLength(300)]
+    public string LossLocation { get; init; } = "";
+
+    [Required, MaxLength(4000)]
+    public string LossDescription { get; init; } = "";
+
+    [Required]
+    public Priority? Priority { get; init; }
+
+    /// <summary>In the claim's currency; at most 2 decimal places.</summary>
+    [Required, Range(typeof(decimal), "0", "9999999999999999.99")]
+    public decimal? EstimatedAmount { get; init; }
+
+    [Required, MaxLength(200)]
+    public string ClaimantName { get; init; } = "";
+
+    [Required]
+    public ClaimantType? ClaimantType { get; init; }
+
+    /// <summary>Optional; empty means none. Format checked by the service after trimming.</summary>
+    [MaxLength(254)]
+    public string? ClaimantEmail { get; init; }
+
+    [MaxLength(40)]
+    public string? ClaimantPhone { get; init; }
+
+    /// <summary>Required for motor claims; must be empty for property claims.</summary>
+    [MaxLength(20)]
+    public string? VehicleRegistration { get; init; }
+
+    /// <summary>Required for property claims; must be empty for motor claims.</summary>
+    [MaxLength(300)]
+    public string? PropertyAddress { get; init; }
+}
+
+/// <summary><c>POST /claims/{id}/transitions</c>.</summary>
+public sealed class TransitionRequest
+{
+    [Required]
+    public ClaimStatus? ToStatus { get; init; }
+
+    /// <summary>Required for → Approved only; &gt; 0 and ≤ the policy coverage limit.</summary>
+    public decimal? ApprovedAmount { get; init; }
+
+    /// <summary>Required for → AwaitingInfo and → Declined; max 1000 characters.</summary>
+    public string? Reason { get; init; }
+}
+
+/// <summary><c>POST /claims/{id}/assign</c> (Supervisor only).</summary>
+public sealed class AssignRequest
+{
+    [Required]
+    public Guid? AdjusterId { get; init; }
+}

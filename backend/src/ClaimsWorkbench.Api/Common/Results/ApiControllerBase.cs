@@ -33,6 +33,23 @@ public abstract class ApiControllerBase : ControllerBase
         return new ObjectResult(problem) { StatusCode = status };
     }
 
+    /// <summary>
+    /// The version from <c>If-Match</c> (an ETag such as <c>"7"</c>). Missing → 428; malformed → 400.
+    /// Required on every request that changes the claim row (contract §1).
+    /// </summary>
+    protected ServiceResult<uint> ReadIfMatchVersion()
+    {
+        var header = Request.Headers.IfMatch.ToString().Trim();
+        if (header.Length == 0)
+            return new ServiceError(ErrorKind.PreconditionRequired, "If-Match header required",
+                "Send the claim's ETag from GET /claims/{id} in the If-Match header.");
+
+        var value = header.StartsWith("W/", StringComparison.Ordinal) ? header[2..] : header;
+        return uint.TryParse(value.Trim('"'), out var version)
+            ? version
+            : ServiceErrors.Validation("If-Match", "If-Match must be the claim's ETag, e.g. \"7\".");
+    }
+
     private static int StatusFor(ErrorKind kind) => kind switch
     {
         ErrorKind.Validation => StatusCodes.Status400BadRequest,

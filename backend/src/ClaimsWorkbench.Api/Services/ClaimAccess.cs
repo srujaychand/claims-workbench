@@ -1,5 +1,6 @@
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Results;
+using ClaimsWorkbench.Api.Domain;
 
 namespace ClaimsWorkbench.Api.Services;
 
@@ -41,4 +42,18 @@ public static class ClaimErrors
 
     public static ServiceError NotAssignedToYou(string claimNumber) =>
         new(ErrorKind.Forbidden, ForbiddenTitle, $"Claim {claimNumber} is not assigned to you.");
+
+    public static ServiceError VersionConflict(uint? currentVersion) =>
+        new(ErrorKind.Conflict, "Claim was modified by another user", "Reload the claim and try again.",
+            Extensions: new Dictionary<string, object?> { ["currentVersion"] = currentVersion });
+
+    public static ServiceError NotEditable(string claimNumber, ClaimStatus status) =>
+        new(ErrorKind.BusinessRule, "Claim cannot be edited", $"Claim {claimNumber} is {status}; its details can no longer be edited.");
+
+    public static ServiceError Closed(string claimNumber) =>
+        new(ErrorKind.BusinessRule, "Claim is closed", $"Claim {claimNumber} is closed and cannot be changed.");
+
+    public static ServiceError InvalidTransition(TransitionValidation.InvalidTransition invalid) =>
+        new(ErrorKind.BusinessRule, "Invalid status transition", invalid.Detail,
+            Extensions: new Dictionary<string, object?> { ["allowedTransitions"] = invalid.Allowed });
 }

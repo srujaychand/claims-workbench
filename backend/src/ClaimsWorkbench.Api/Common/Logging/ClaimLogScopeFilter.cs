@@ -9,7 +9,7 @@ public sealed class ClaimLogScopeFilter(ILogger<ClaimLogScopeFilter> logger) : I
     {
         if (context.RouteData.Values.TryGetValue("id", out var raw) && Guid.TryParse(raw?.ToString(), out var claimId))
         {
-            using (logger.BeginScope(new Dictionary<string, object> { ["ClaimId"] = claimId }))
+            using (logger.BeginScope("ClaimId:{ClaimId}", claimId))
             {
                 await next();
             }

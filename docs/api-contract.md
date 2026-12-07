@@ -16,7 +16,7 @@ The generated OpenAPI document (`/openapi/v1.json`) must match this contract. If
 | Money | `{ "amount": 1234.50, "currency": "GBP" }`. Amount has 2 decimal places; currency is ISO 4217 |
 | Auth | `Authorization: Bearer <jwt>` on every endpoint except `POST /auth/login` and `GET /health` |
 | Paging | Query `page` (from 1, default 1) and `pageSize` (default 20, max 100). Response: `{ items, page, pageSize, totalCount }` |
-| Concurrency | `GET /claims/{id}` returns `ETag: "<version>"`. Requests that change the claim row require `If-Match: "<version>"` |
+| Concurrency | `GET /claims/{id}` returns `ETag: "<version>"`. Requests that change the claim row require `If-Match: "<version>"`: missing → `428`, malformed → `400`, stale → `409` with a `currentVersion` extension. Successful writes return the new `ETag` |
 | Errors | ProblemDetails (RFC 9457), always with `traceId` |
 | Tracing | Every response carries `X-Trace-Id: <W3C trace id>`, the same value as `traceId` in errors and in server logs. An incoming `traceparent` header is honoured |
 
@@ -271,7 +271,11 @@ Requires `If-Match`. Sends **all** editable fields (full replacement of the edit
   "propertyAddress": null
 }
 ```
-- `estimatedAmount` is a number; its currency is always the claim's currency.
+- `estimatedAmount` is a number with at most 2 decimal places; its currency is always the claim's currency.
+- `lossDate` can't be in the future.
+- `vehicleRegistration` is required for `Motor` and must be empty for `Property`; `propertyAddress` the reverse → else `400`.
+- Empty optional strings are stored as `null`.
+- A `PUT` that changes nothing returns `200` with the same version and writes no activity.
 - **Not editable here:** `status`, `assignedAdjuster`, `approvedAmount`, `policy`, `market`, `lossType`, `claimNumber`.
 - `200` → updated `ClaimDetail` + new `ETag`. `422` if the claim is `Settled` or `Closed`.
 - Writes a `ClaimUpdated` activity listing the changed fields.
@@ -285,7 +289,7 @@ Requires `If-Match`.
 |---|---|
 | `toStatus` | Must be in the claim's `allowedTransitions` → else `422` |
 | `reason` | Required for `AwaitingInfo` and `Declined` → else `400`. Optional otherwise (max 1000 chars) |
-| `approvedAmount` | Required for `Approved`, and only allowed there. Must be > 0 and ≤ the policy's `coverageLimit` → else `400` |
+| `approvedAmount` | Required for `Approved`, and only allowed there. Must be > 0, at most 2 decimal places and ≤ the policy's `coverageLimit` → else `400` |
 
 `200` → updated `ClaimDetail` + new `ETag`. Writes a `StatusChanged` activity. Moving to `Closed` sets `closedAt`.
 
@@ -296,6 +300,7 @@ Requires `If-Match`.
 ```
 - Claim `New` → sets the adjuster and moves it to `Assigned`.
 - Already assigned → reassigns; status doesn't change.
+- Assigning to the adjuster who already has it → `200`, no change, no activity.
 - `400` if the user isn't an adjuster or doesn't cover the claim's market. `422` if the claim is `Closed`.
 - `200` → updated `ClaimDetail` + new `ETag`. Writes an `Assigned` activity.
 

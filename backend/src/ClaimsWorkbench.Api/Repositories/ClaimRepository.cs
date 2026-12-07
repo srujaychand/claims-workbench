@@ -99,6 +99,27 @@ public sealed class ClaimRepository(ClaimsDbContext db) : IClaimRepository
         return new ClaimDetailData(claim, unread, lastActivity ?? claim.ReportedAt);
     }
 
+    public Task<Claim?> GetForUpdateAsync(Guid claimId, CancellationToken ct) =>
+        db.Claims.FirstOrDefaultAsync(c => c.Id == claimId, ct);
+
+    public async Task<uint?> GetVersionAsync(Guid claimId, CancellationToken ct) =>
+        await db.Claims.AsNoTracking().Where(c => c.Id == claimId).Select(c => (uint?)c.Version).FirstOrDefaultAsync(ct);
+
+    public void AddActivity(ClaimActivity activity) => db.ClaimActivities.Add(activity);
+
+    public async Task<bool> TrySaveChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);   // one implicit transaction: claim update + activity insert
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
     private IQueryable<Claim> Scoped(ClaimScope scope)
     {
         var query = db.Claims.AsNoTracking();

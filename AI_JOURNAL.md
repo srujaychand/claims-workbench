@@ -388,3 +388,46 @@ Offered a middle option: a few targeted query interfaces.
 - Errors: `pageSize=101`, bad sort, bad enum and bad `assignedTo` → 400 with camelCase keys; no token → 401.
 - Summary counts match psql (supervisor: 35 open, 8 overdue, 2 due in 48h, 10 unread).
 - Detail: own → 200 + ETag; another adjuster's → 403 with the exact message; supervisor → 200; unknown → 404. ClaimId and UserId in log scope.
+
+---
+
+## 2026-12-07 03:30 — Step 6b: claims write side (edit, transitions, assign)
+
+**Asked:** Finish step 6: `PUT /claims/{id}`, `POST /claims/{id}/transitions`, `POST /claims/{id}/assign`.
+
+**AI did / proposed:**
+- One loading path for every write, `ClaimService.LoadForChangeAsync`, checked in this order: 404 (no claim) → 403 (not yours, contract wording) → 409 (stale version, with `currentVersion`). A user who can't see the claim never learns its version.
+- **Concurrency in two layers:** the service compares `If-Match` with the loaded `xmin` (cheap, clear 409). EF's `xmin` token catches a race between load and save (`DbUpdateConcurrencyException` → the same 409).
+- `If-Match` is parsed in `ApiControllerBase.ReadIfMatchVersion` because it's an HTTP concern: missing → 428, malformed → 400, `W/` and quotes are accepted.
+- Each change and its `ClaimActivity` are saved with **one** `SaveChangesAsync`, so they share a transaction (CLAUDE.md §5).
+- PUT behaves as a full replacement of the editable set:
+  - Type-specific fields are validated against `lossType`.
+  - The loss date can't be in the future, and money allows at most 2 decimal places.
+  - Empty optional strings become `null`.
+  - A PUT with no changes writes nothing and keeps the version, so it can't cause false 409s.
+  - `ClaimUpdated` lists the changed fields by camelCase name, never their values.
+- Transitions go through `ClaimStateMachine.Validate`, with the coverage limit from `IPolicyService`. An invalid transition returns 422 with an `allowedTransitions` extension so the UI can recover. `→ Closed` sets `closedAt`.
+- Assign checks the following:
+  - The supervisor role, through both the attribute and the service.
+  - The target is a real user in the `Adjuster` role (role join in the new `IAdjusterRepository`) and covers the claim's market.
+  - A Closed claim returns 422.
+  - Assigning to the same adjuster is a no-op.
+  - The activity records the previous adjuster.
+- Contract: made the concrete rules explicit (If-Match outcomes, PUT validation, the no-op PUT, 2-decimal amounts, same-adjuster assign).
+
+**AI mistakes caught during review:**
+- The first assign version accepted any user ID, including a supervisor's, as the target. Added the role join, so a non-adjuster gets a 400.
+- Log scopes built from dictionaries printed the type name in the JSON console. Switched to template scopes (`"ClaimId:{ClaimId}"`).
+
+**Verified:**
+- `dotnet build` (0 warnings), `dotnet test` 128/128.
+- End-to-end script: 28/28 checks.
+  - 428 / 400 / 409 for If-Match.
+  - PUT validation and the no-op PUT.
+  - 422 with `allowedTransitions`; reason and approvedAmount rules.
+  - The full Approved → Settled → Closed flow; a PUT on a Settled claim returns 422.
+  - 403 for another adjuster's claim and for an adjuster calling assign.
+  - Assign: market, unknown ID and supervisor ID → 400; New → Assigned; reassign.
+- Activities checked in psql. Logs carry IDs only, with no names, emails or note text.
+
+**Known gap:** `ClaimDetailDto` JSON property order puts the detail-only fields first (cosmetic). Integration tests are still "if time allows".

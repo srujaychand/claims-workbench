@@ -68,6 +68,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
+builder.Services.AddScoped<IAdjusterRepository, AdjusterRepository>();
 builder.Services.AddScoped<IPolicyService, SeededPolicyService>();
 
 builder.Services.AddSingleton(MarketCatalog.FromConfiguration(builder.Configuration));
