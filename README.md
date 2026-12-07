@@ -28,6 +28,14 @@ Seed data also includes 8 repairers, 20 policies (2 expired, so some claims show
 cd backend && dotnet ef database drop -f --project src/ClaimsWorkbench.Api
 ```
 
+## API documentation (Development only)
+
+With the API running, open **Swagger UI** at http://localhost:5080/swagger (the raw OpenAPI document is at `/openapi/v1.json`).
+
+1. Call `POST /api/v1/auth/login` with one of the seed accounts above.
+2. Copy `accessToken` from the response, click **Authorize**, paste it (without the `Bearer ` prefix) and apply.
+3. Endpoints with a lock icon now send the token. It expires after 60 minutes; log in again for a new one.
+
 ## Documentation
 
 | File | Purpose |

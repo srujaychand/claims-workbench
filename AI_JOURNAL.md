@@ -483,3 +483,27 @@ Offered a middle option: a few targeted query interfaces.
 - Logs: IDs, types and sizes only. No note text, file names, message bodies or emails.
 
 **Known gap:** No integration tests yet (CLAUDE.md §12 "if time allows").
+
+---
+
+## 2026-12-07 13:30 — API docs UI: Scalar → Swagger UI, plus bearer auth in OpenAPI
+
+**Asked:** I couldn't find Swagger, then asked why Scalar had been chosen over Swagger.
+**AI explained:**
+- In step 2 the AI picked Scalar on its own (CLAUDE.md §3 allows either). Reason: it works directly with the built-in OpenAPI document, and Swashbuckle risks a second document generator.
+- Swagger UI's advantage: everyone knows it and looks at `/swagger` first.
+- Either way, the document lacked a bearer security scheme, so neither UI could send the token without adding the header by hand.
+
+**I decided:** **Overrode AI:** switch to Swagger UI.
+**Why:** It's the familiar tool for reviewers and assessors, and the switch costs minutes.
+
+**Done:**
+- **Dependency change (§0.4):** removed `Scalar.AspNetCore`; added `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. It's the **UI-only** package, so the document still comes from the built-in `Microsoft.AspNetCore.OpenApi` (one pipeline, no Swashbuckle generator).
+- Swagger UI is served at `/swagger` in Development only. It's middleware (static files), not an endpoint, so it sits **before** authorization; otherwise the fallback policy answers 401, which is why `/swagger` was a 401 rather than a 404 before.
+- `Common/OpenApi/BearerSecurityTransformer` declares the JWT bearer scheme and adds a security requirement to every operation except `[AllowAnonymous]` ones. Result: an Authorize button, and login shows no lock (17 operations locked).
+- README: a new "API documentation" section with the URL and the Authorize steps. No API contract change.
+
+**Verified:**
+- `dotnet build` (0 warnings), `dotnet test` 128/128.
+- `/swagger` → Swagger UI, `/openapi/v1.json` → 200 with the `Bearer` scheme, `/scalar/v1` gone.
+- In the browser: logged in as a seed adjuster, used Authorize, and `GET /auth/me` → 200 with the `Authorization` header sent.

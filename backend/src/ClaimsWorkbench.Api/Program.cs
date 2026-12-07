@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Errors;
 using ClaimsWorkbench.Api.Common.Logging;
+using ClaimsWorkbench.Api.Common.OpenApi;
 using ClaimsWorkbench.Api.Domain;
 using ClaimsWorkbench.Api.Infrastructure;
 using ClaimsWorkbench.Api.Infrastructure.Policies;
@@ -15,7 +16,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,7 +36,12 @@ builder.Services
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddWorkbenchProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o =>
+{
+    // JWT bearer in the document: Swagger UI's Authorize button, lock on every non-anonymous operation.
+    o.AddDocumentTransformer<BearerSecurityTransformer>();
+    o.AddOperationTransformer<BearerSecurityTransformer>();
+});
 builder.Services.AddSingleton(TimeProvider.System);
 
 var connectionString = builder.Configuration.GetConnectionString("Claims")
@@ -110,6 +115,18 @@ app.UseMiddleware<TraceIdMiddleware>();   // X-Trace-Id on every response, error
 app.UseExceptionHandler();                // unhandled → generic 500 ProblemDetails, detail in the log only
 app.UseStatusCodePages();                 // empty 4xx bodies (401/403 challenges) → ProblemDetails
 
+if (app.Environment.IsDevelopment())
+{
+    // Swagger UI is static files served by middleware, not an endpoint, so it sits before authorization
+    // (the fallback policy would otherwise answer 401). It reads the built-in /openapi/v1.json.
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "Claims Workbench API v1");
+        o.RoutePrefix = "swagger";
+        o.DocumentTitle = "Claims Workbench API";
+    });
+}
+
 app.UseRouting();
 app.UseMiddleware<RequestSummaryMiddleware>();
 app.UseCors(AngularCorsPolicy);
@@ -119,8 +136,7 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi().AllowAnonymous();               // /openapi/v1.json
-    app.MapScalarApiReference().AllowAnonymous();    // /scalar/v1
+    app.MapOpenApi().AllowAnonymous();   // /openapi/v1.json, shown by Swagger UI at /swagger
 }
 
 app.MapHealthChecks("/health").AllowAnonymous();
