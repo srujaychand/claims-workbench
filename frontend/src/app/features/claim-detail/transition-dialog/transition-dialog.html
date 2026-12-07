@@ -1,0 +1,60 @@
+@let c = form.controls;
+<h2 mat-dialog-title>Move to {{ toLabel }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content>
+    @if (conflict()) {
+      <p class="notice" role="alert">
+        <strong>This claim was updated by someone else.</strong>
+        @if (stillAllowed()) {
+          The latest version is loaded. Check it and confirm again.
+        } @else {
+          It can no longer move to {{ toLabel }}. Close this and choose again.
+        }
+      </p>
+    }
+    <pv-error-banner [error]="error()" />
+
+    <p class="intro">
+      {{ claim()?.claimNumber }} will move to <strong>{{ toLabel }}</strong>. This is recorded in the timeline.
+    </p>
+
+    @if (needsAmount) {
+      <mat-form-field>
+        <mat-label>Approved amount</mat-label>
+        <span matTextPrefix class="currency">{{ claim()?.estimatedAmount?.currency }}&nbsp;</span>
+        <input matInput type="number" formControlName="approvedAmount" min="0.01" step="0.01" required />
+        <mat-hint>Coverage limit: {{ claim()?.policy?.coverageLimit | money }}</mat-hint>
+        @if (c.approvedAmount.hasError('required')) {
+          <mat-error>Enter the approved amount.</mat-error>
+        } @else if (c.approvedAmount.hasError('min')) {
+          <mat-error>The amount must be more than 0.</mat-error>
+        } @else if (c.approvedAmount.hasError('max')) {
+          <mat-error>The amount can't exceed the coverage limit.</mat-error>
+        } @else if (c.approvedAmount.hasError('decimals')) {
+          <mat-error>Use at most 2 decimal places.</mat-error>
+        } @else if (c.approvedAmount.hasError('server')) {
+          <mat-error>{{ c.approvedAmount.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field>
+      <mat-label>Reason{{ needsReason ? '' : ' (optional)' }}</mat-label>
+      <textarea matInput formControlName="reason" rows="3" maxlength="1000" [required]="needsReason"></textarea>
+      <mat-hint align="end">{{ c.reason.value.length }} / 1000</mat-hint>
+      @if (c.reason.hasError('required')) {
+        <mat-error>A reason is required for {{ toLabel }}.</mat-error>
+      } @else if (c.reason.hasError('server')) {
+        <mat-error>{{ c.reason.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="submitting() || !stillAllowed()">
+      {{ submitting() ? 'Saving…' : 'Move to ' + toLabel }}
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,52 @@
+<form class="upload" [formGroup]="form" #formDir="ngForm" (ngSubmit)="upload(formDir)" novalidate>
+  <input #picker type="file" class="picker" [accept]="accept" (change)="onFileChosen(picker)" />
+  <button mat-stroked-button type="button" (click)="picker.click()">
+    <mat-icon>upload_file</mat-icon>
+    Choose file
+  </button>
+  <div class="chosen">
+    @if (file(); as f) {
+      <span class="file-name">{{ f.name }}</span>
+      <span class="hint">{{ f.size | fileSize }}</span>
+    } @else {
+      <span class="hint">PDF, JPEG or PNG, up to 10 MB</span>
+    }
+    @if (fileProblem(); as problem) {
+      <span class="problem" role="alert">{{ problem }}</span>
+    }
+  </div>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Category</mat-label>
+    <mat-select [formControl]="category" required>
+      @for (c of categories; track c) {
+        <mat-option [value]="c">{{ c | enumLabel }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="!file() || !!fileProblem() || uploading()">
+    {{ uploading() ? 'Uploading…' : 'Upload' }}
+  </button>
+</form>
+<pv-error-banner [error]="error() ?? loadError()" />
+
+<ul class="documents">
+  @for (d of documents.value() ?? []; track d.id) {
+    <li class="document">
+      <mat-icon class="type-icon" aria-hidden="true">{{ icon(d.contentType) }}</mat-icon>
+      <div class="info">
+        <span class="file-name">{{ d.fileName }}</span>
+        <span class="hint">
+          {{ d.category | enumLabel }} · {{ d.sizeBytes | fileSize }} · {{ d.uploadedBy.name }},
+          {{ d.uploadedAt | date: 'd MMM y, HH:mm' }}
+        </span>
+      </div>
+      <button mat-icon-button type="button" (click)="download(d)" [disabled]="downloadingId() === d.id" [attr.aria-label]="'Download ' + d.fileName">
+        <mat-icon>download</mat-icon>
+      </button>
+    </li>
+  } @empty {
+    @if (!documents.isLoading()) {
+      <li class="empty">No documents yet.</li>
+    }
+  }
+</ul>

@@ -1,0 +1,33 @@
+<h2 mat-dialog-title>{{ claim()?.assignedAdjuster ? 'Reassign' : 'Assign' }} {{ claim()?.claimNumber }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content>
+    @if (conflict()) {
+      <p class="notice" role="alert">
+        <strong>This claim was updated by someone else.</strong> The latest version is loaded. Check it and confirm again.
+      </p>
+    }
+    <pv-error-banner [error]="error() ?? loadError()" />
+
+    <p class="intro">
+      Currently: <strong>{{ claim()?.assignedAdjuster?.name ?? 'Unassigned' }}</strong>. Adjusters covering {{ claim()?.market }}:
+    </p>
+
+    <mat-form-field>
+      <mat-label>Adjuster</mat-label>
+      <mat-select panelWidth="" [formControl]="adjuster" required>
+        @for (a of options(); track a.id) {
+          <mat-option [value]="a.id">{{ a.name }} ({{ a.openClaimCount }} open)</mat-option>
+        }
+      </mat-select>
+      @if (adjuster.hasError('required')) {
+        <mat-error>Choose an adjuster.</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="submitting()">{{ submitting() ? 'Saving…' : 'Assign' }}</button>
+  </mat-dialog-actions>
+</form>

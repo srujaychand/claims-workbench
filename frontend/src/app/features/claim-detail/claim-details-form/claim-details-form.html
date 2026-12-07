@@ -1,0 +1,148 @@
+@let c = form.controls;
+<pv-section-card heading="Claim details">
+  @if (conflict(); as fields) {
+    <div class="conflict" role="alert">
+      <p>
+        <strong>This claim was updated by someone else.</strong>
+        The latest version is loaded. Your changes ({{ fields.join(', ') }}) are kept on top of it. Check them, then save
+        again or discard them.
+      </p>
+      <button mat-button type="button" (click)="discard()">Discard my changes</button>
+    </div>
+  }
+  <pv-error-banner [error]="error()" />
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset>
+      <legend>Loss</legend>
+      <div class="grid">
+        <mat-form-field>
+          <mat-label>Loss date</mat-label>
+          <input matInput type="date" formControlName="lossDate" [max]="today" required />
+          @if (c.lossDate.hasError('required')) {
+            <mat-error>Enter the loss date.</mat-error>
+          } @else if (c.lossDate.hasError('future')) {
+            <mat-error>The loss date can't be in the future.</mat-error>
+          } @else if (c.lossDate.hasError('server')) {
+            <mat-error>{{ c.lossDate.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Priority</mat-label>
+          <mat-select formControlName="priority" required>
+            @for (p of priorities; track p) {
+              <mat-option [value]="p">{{ p }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field class="wide">
+          <mat-label>Location</mat-label>
+          <input matInput formControlName="lossLocation" maxlength="300" required />
+          @if (c.lossLocation.hasError('required')) {
+            <mat-error>Enter where the loss happened.</mat-error>
+          } @else if (c.lossLocation.hasError('server')) {
+            <mat-error>{{ c.lossLocation.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field class="wide">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="lossDescription" rows="3" maxlength="4000" required></textarea>
+          @if (c.lossDescription.hasError('required')) {
+            <mat-error>Describe the loss.</mat-error>
+          } @else if (c.lossDescription.hasError('server')) {
+            <mat-error>{{ c.lossDescription.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+
+        @if (isMotor()) {
+          <mat-form-field>
+            <mat-label>Vehicle registration</mat-label>
+            <input matInput formControlName="vehicleRegistration" maxlength="20" required />
+            @if (c.vehicleRegistration.hasError('required')) {
+              <mat-error>Required for motor claims.</mat-error>
+            } @else if (c.vehicleRegistration.hasError('server')) {
+              <mat-error>{{ c.vehicleRegistration.getError('server') }}</mat-error>
+            }
+          </mat-form-field>
+        } @else {
+          <mat-form-field class="wide">
+            <mat-label>Property address</mat-label>
+            <input matInput formControlName="propertyAddress" maxlength="300" required />
+            @if (c.propertyAddress.hasError('required')) {
+              <mat-error>Required for property claims.</mat-error>
+            } @else if (c.propertyAddress.hasError('server')) {
+              <mat-error>{{ c.propertyAddress.getError('server') }}</mat-error>
+            }
+          </mat-form-field>
+        }
+
+        <mat-form-field>
+          <mat-label>Estimated amount</mat-label>
+          <span matTextPrefix class="currency">{{ claim().estimatedAmount.currency }}&nbsp;</span>
+          <input matInput type="number" formControlName="estimatedAmount" min="0" step="0.01" required />
+          @if (c.estimatedAmount.hasError('required')) {
+            <mat-error>Enter an amount.</mat-error>
+          } @else if (c.estimatedAmount.hasError('min')) {
+            <mat-error>The amount can't be negative.</mat-error>
+          } @else if (c.estimatedAmount.hasError('decimals')) {
+            <mat-error>Use at most 2 decimal places.</mat-error>
+          } @else if (c.estimatedAmount.hasError('server')) {
+            <mat-error>{{ c.estimatedAmount.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Claimant</legend>
+      <div class="grid">
+        <mat-form-field>
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="claimantName" maxlength="200" required />
+          @if (c.claimantName.hasError('required')) {
+            <mat-error>Enter the claimant's name.</mat-error>
+          } @else if (c.claimantName.hasError('server')) {
+            <mat-error>{{ c.claimantName.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Claimant type</mat-label>
+          <mat-select formControlName="claimantType" required>
+            @for (t of claimantTypes; track t) {
+              <mat-option [value]="t">{{ t | enumLabel }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="claimantEmail" maxlength="254" />
+          @if (c.claimantEmail.hasError('email')) {
+            <mat-error>Enter a valid email address.</mat-error>
+          } @else if (c.claimantEmail.hasError('server')) {
+            <mat-error>{{ c.claimantEmail.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Phone</mat-label>
+          <input matInput type="tel" formControlName="claimantPhone" maxlength="40" />
+          @if (c.claimantPhone.hasError('server')) {
+            <mat-error>{{ c.claimantPhone.getError('server') }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <button mat-button type="button" (click)="discard()" [disabled]="!form.dirty || saving()">Reset</button>
+      <button mat-flat-button type="submit" [disabled]="!form.dirty || saving()">
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+</pv-section-card>

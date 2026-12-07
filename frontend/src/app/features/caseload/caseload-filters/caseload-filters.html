@@ -45,7 +45,8 @@
   @if (isSupervisor()) {
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Adjuster</mat-label>
-      <mat-select [value]="query().assignedTo ?? ''" (valueChange)="set('assignedTo', $event)">
+      <!-- panelWidth="": the panel grows to fit names instead of wrapping to the field's width. -->
+      <mat-select panelWidth="" [value]="query().assignedTo ?? ''" (valueChange)="set('assignedTo', $event)">
         <mat-option value="">All adjusters</mat-option>
         <mat-option value="unassigned">Unassigned</mat-option>
         @for (a of adjusters(); track a.id) {

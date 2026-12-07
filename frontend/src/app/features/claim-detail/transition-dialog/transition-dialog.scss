@@ -1,0 +1,25 @@
+mat-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.intro {
+  margin: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: var(--pv-space-3) var(--pv-space-4);
+  border-left: var(--pv-space-1) solid var(--pv-color-warning);
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-color-warning-surface);
+}
+
+.currency {
+  color: var(--pv-color-text-muted);
+}

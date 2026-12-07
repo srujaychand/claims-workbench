@@ -1,0 +1,57 @@
+<pv-error-banner [error]="error() ?? loadError()" />
+
+<ol class="thread" aria-label="Messages">
+  @for (m of messages.value() ?? []; track m.id) {
+    <li class="message" [class.outbound]="m.direction === 'Outbound'">
+      <div class="bubble">
+        <p class="meta">
+          @if (m.direction === 'Outbound') {
+            {{ m.sentBy?.name }} → {{ m.repairer.name }}
+          } @else {
+            {{ m.repairer.name }}
+            @if (!m.readAt) {
+              <pv-tag tone="brand">New</pv-tag>
+            }
+          }
+        </p>
+        <p class="body">{{ m.body }}</p>
+        <p class="time">
+          <time [attr.datetime]="m.sentAt">{{ m.sentAt | date: 'd MMM y, HH:mm' }}</time>
+          @if (m.direction === 'Outbound') {
+            · {{ m.status }}
+          }
+        </p>
+      </div>
+    </li>
+  } @empty {
+    @if (!messages.isLoading()) {
+      <li class="empty">No messages with repairers yet.</li>
+    }
+  }
+</ol>
+
+<form class="composer" [formGroup]="form" #formDir="ngForm" (ngSubmit)="send(formDir)" novalidate>
+  <mat-form-field>
+    <mat-label>Repairer</mat-label>
+    <mat-select formControlName="repairerId" required>
+      @for (r of repairers.value() ?? []; track r.id) {
+        <mat-option [value]="r.id">{{ r.name }}</mat-option>
+      }
+    </mat-select>
+    @if (form.controls.repairerId.hasError('required')) {
+      <mat-error>Choose a repairer.</mat-error>
+    }
+  </mat-form-field>
+  <mat-form-field class="body-field">
+    <mat-label>Message</mat-label>
+    <textarea matInput formControlName="body" rows="3" maxlength="4000"></textarea>
+    <mat-hint align="end">{{ form.controls.body.value.length }} / 4000</mat-hint>
+    @if (form.controls.body.hasError('required')) {
+      <mat-error>Write a message.</mat-error>
+    }
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="sending()">
+    <mat-icon>send</mat-icon>
+    {{ sending() ? 'Sending…' : 'Send' }}
+  </button>
+</form>

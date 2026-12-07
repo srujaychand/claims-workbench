@@ -1,0 +1,36 @@
+<form class="composer" [formGroup]="form" #formDir="ngForm" (ngSubmit)="addNote(formDir)" novalidate>
+  <mat-form-field>
+    <mat-label>Add a note</mat-label>
+    <textarea matInput [formControl]="note" rows="2" maxlength="2000"></textarea>
+    <mat-hint align="end">{{ note.value.length }} / 2000</mat-hint>
+    @if (note.hasError('required') && note.touched) {
+      <mat-error>Write something first.</mat-error>
+    }
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add note' }}</button>
+</form>
+<pv-error-banner [error]="error() ?? loadError()" />
+
+<ol class="timeline">
+  @for (a of activities.value() ?? []; track a.id) {
+    <li class="entry" [attr.data-type]="a.type">
+      <mat-icon class="icon" aria-hidden="true">{{ icons[a.type] }}</mat-icon>
+      <div class="body">
+        <p class="summary">{{ a.summary }}</p>
+        @if (a.data.text) {
+          <p class="text">{{ a.data.text }}</p>
+        }
+        @if (a.data.reason) {
+          <p class="text">Reason: {{ a.data.reason }}</p>
+        }
+        <p class="meta">
+          {{ a.createdBy?.name ?? 'System' }} · <time [attr.datetime]="a.createdAt">{{ a.createdAt | date: 'd MMM y, HH:mm' }}</time>
+        </p>
+      </div>
+    </li>
+  } @empty {
+    @if (!activities.isLoading()) {
+      <li class="empty">No activity yet.</li>
+    }
+  }
+</ol>

@@ -1,0 +1,41 @@
+<a routerLink="/caseload" class="back">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  Caseload
+</a>
+
+<div class="progress">
+  @if (store.loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading claim" />
+  }
+</div>
+
+@if (store.claim(); as claim) {
+  <pv-claim-header [claim]="claim" />
+
+  <div class="layout">
+    <pv-claim-details-form class="main" [claim]="claim" />
+    <pv-policy-snapshot class="side" [claim]="claim" />
+  </div>
+
+  <div class="tabs">
+    <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+      <mat-tab label="Timeline">
+        <ng-template matTabContent><pv-claim-timeline [claimId]="claim.id" /></ng-template>
+      </mat-tab>
+      <mat-tab label="Documents">
+        <ng-template matTabContent><pv-claim-documents [claimId]="claim.id" /></ng-template>
+      </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          Repairer messages
+          @if (claim.unreadMessageCount > 0) {
+            <span class="badge" [attr.aria-label]="claim.unreadMessageCount + ' unread'">{{ claim.unreadMessageCount }}</span>
+          }
+        </ng-template>
+        <ng-template matTabContent><pv-claim-messages [claim]="claim" /></ng-template>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+} @else if (store.loadError(); as e) {
+  <pv-error-banner [error]="e" />
+}

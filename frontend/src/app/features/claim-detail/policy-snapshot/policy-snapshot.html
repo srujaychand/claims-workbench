@@ -1,0 +1,36 @@
+@let c = claim();
+@let p = c.policy;
+<pv-section-card heading="Policy">
+  @if (!p.isLossDateCovered) {
+    <p class="warning" role="note">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      Loss date {{ c.lossDate | date: 'd MMM y' }} is outside the policy period.
+    </p>
+  }
+  <dl class="list">
+    <dt>Policy number</dt>
+    <dd>{{ p.policyNumber }}</dd>
+    <dt>Holder</dt>
+    <dd>{{ p.holderName }}</dd>
+    <dt>Product</dt>
+    <dd>{{ p.product }}</dd>
+    <dt>Period</dt>
+    <dd>{{ p.inceptionDate | date: 'd MMM y' }} – {{ p.expiryDate | date: 'd MMM y' }}</dd>
+    <dt>Excess</dt>
+    <dd>{{ p.excess | money }}</dd>
+    <dt>Coverage limit</dt>
+    <dd>{{ p.coverageLimit | money }}</dd>
+  </dl>
+
+  <h3 class="subheading">Amounts</h3>
+  <dl class="list">
+    <dt>Estimated</dt>
+    <dd>{{ c.estimatedAmount | money }}</dd>
+    <dt>Approved</dt>
+    <dd>{{ c.approvedAmount ? (c.approvedAmount | money) : 'Not approved yet' }}</dd>
+    @if (netPayable(); as net) {
+      <dt>Net payable</dt>
+      <dd class="strong">{{ net | money }} <span class="hint">(approved − excess)</span></dd>
+    }
+  </dl>
+</pv-section-card>

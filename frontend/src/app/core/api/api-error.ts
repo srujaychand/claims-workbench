@@ -31,7 +31,8 @@ function friendlyMessage(status: number, problem: ProblemDetails | null): string
     case 0:
       return "Can't reach the server. Check your connection and try again.";
     case 400:
-      return problem?.detail ?? 'Some fields need attention.';
+      // The first field message is more useful than a generic line, e.g. for an upload with no matching field.
+      return problem?.detail ?? firstFieldError(problem) ?? 'Some fields need attention.';
     case 401:
       // Login failures carry their message in the title ("Invalid email or password.").
       return problem?.detail ?? problem?.title ?? 'Your session has ended. Please sign in again.';
@@ -46,6 +47,10 @@ function friendlyMessage(status: number, problem: ProblemDetails | null): string
     default:
       return status >= 500 ? 'Something went wrong on our side. Please try again.' : (problem?.detail ?? problem?.title ?? 'Request failed.');
   }
+}
+
+function firstFieldError(problem: ProblemDetails | null): string | undefined {
+  return Object.values(problem?.errors ?? {}).find((messages) => messages.length > 0)?.[0];
 }
 
 function isProblemDetails(body: unknown): body is ProblemDetails {

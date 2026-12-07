@@ -1,0 +1,46 @@
+@let c = claim();
+<header class="header">
+  <div class="identity">
+    <div class="title-row">
+      <h1 class="claim-number">{{ c.claimNumber }}</h1>
+      <pv-status-tag [status]="c.status" />
+      <pv-priority-tag [priority]="c.priority" />
+      @if (c.isSlaOverdue) {
+        <pv-tag tone="danger">SLA overdue</pv-tag>
+      }
+    </div>
+    <dl class="facts">
+      <div><dt>Loss</dt><dd>{{ c.lossType }} · {{ c.market }}</dd></div>
+      <div><dt>Claimant</dt><dd>{{ c.claimantName }} ({{ c.claimantType | enumLabel }})</dd></div>
+      <div><dt>Adjuster</dt><dd>{{ c.assignedAdjuster?.name ?? 'Unassigned' }}</dd></div>
+      <div><dt>Reported</dt><dd>{{ c.reportedAt | date: 'd MMM y' }}</dd></div>
+      <div><dt>SLA due</dt><dd>{{ c.slaDueDate | date: 'd MMM y' }}</dd></div>
+      @if (c.closedAt) {
+        <div><dt>Closed</dt><dd>{{ c.closedAt | date: 'd MMM y' }}</dd></div>
+      } @else {
+        <div><dt>Open for</dt><dd>{{ c.daysOpen }} {{ c.daysOpen === 1 ? 'day' : 'days' }}</dd></div>
+      }
+    </dl>
+  </div>
+
+  <div class="actions">
+    @if (auth.isSupervisor()) {
+      <!-- Hiding is cosmetic; the API enforces Supervisor-only assignment. -->
+      <button mat-stroked-button type="button" (click)="openAssign()">
+        <mat-icon>person_add</mat-icon>
+        {{ c.assignedAdjuster ? 'Reassign' : 'Assign' }}
+      </button>
+    }
+    @if (c.allowedTransitions.length > 0) {
+      <button mat-flat-button type="button" [matMenuTriggerFor]="statusMenu">
+        Change status
+        <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+      </button>
+      <mat-menu #statusMenu="matMenu" xPosition="before">
+        @for (s of c.allowedTransitions; track s) {
+          <button mat-menu-item type="button" (click)="openTransition(s)">Move to {{ s | enumLabel }}</button>
+        }
+      </mat-menu>
+    }
+  </div>
+</header>

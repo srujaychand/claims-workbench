@@ -14,7 +14,8 @@ export type Priority = (typeof PRIORITIES)[number];
 export const MARKETS = ['UK', 'IE', 'IN', 'AE', 'SG', 'AU'] as const;
 export type Market = (typeof MARKETS)[number];
 
-export type ClaimantType = 'Policyholder' | 'ThirdParty';
+export const CLAIMANT_TYPES = ['Policyholder', 'ThirdParty'] as const;
+export type ClaimantType = (typeof CLAIMANT_TYPES)[number];
 
 /** Sort keys accepted by GET /claims; prefix "-" for descending. */
 export const CLAIM_SORT_FIELDS = ['slaDueDate', 'priority', 'reportedAt', 'claimNumber', 'estimatedAmount'] as const;
@@ -57,6 +58,59 @@ export interface ClaimListQuery {
   sort?: string;
   page?: number;
   pageSize?: number;
+}
+
+/** Policy snapshot inside ClaimDetail. Dates are YYYY-MM-DD. */
+export interface PolicySnapshot {
+  id: string;
+  policyNumber: string;
+  holderName: string;
+  product: string;
+  inceptionDate: string;
+  expiryDate: string;
+  excess: Money;
+  coverageLimit: Money;
+  isLossDateCovered: boolean;
+}
+
+/** GET /claims/{id}. `version` is the same value as the ETag. */
+export interface ClaimDetail extends ClaimListItem {
+  /** YYYY-MM-DD. */
+  lossDate: string;
+  lossLocation: string;
+  lossDescription: string;
+  claimantType: ClaimantType;
+  claimantEmail: string | null;
+  claimantPhone: string | null;
+  vehicleRegistration: string | null;
+  propertyAddress: string | null;
+  closedAt: string | null;
+  policy: PolicySnapshot;
+  /** Already filtered for the current user. The UI shows exactly these. */
+  allowedTransitions: ClaimStatus[];
+  version: number;
+}
+
+/** PUT /claims/{id}: all editable fields (full replacement of the editable set). */
+export interface UpdateClaimRequest {
+  lossDate: string;
+  lossLocation: string;
+  lossDescription: string;
+  priority: Priority;
+  estimatedAmount: number;
+  claimantName: string;
+  claimantType: ClaimantType;
+  claimantEmail: string | null;
+  claimantPhone: string | null;
+  vehicleRegistration: string | null;
+  propertyAddress: string | null;
+}
+
+/** POST /claims/{id}/transitions. */
+export interface TransitionRequest {
+  toStatus: ClaimStatus;
+  approvedAmount?: number;
+  reason?: string;
 }
 
 /** GET /claims/summary: counts for the caseload chips. */

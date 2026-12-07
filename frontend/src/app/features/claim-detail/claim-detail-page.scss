@@ -1,0 +1,55 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-4);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-space-1);
+  align-self: flex-start;
+  font-weight: var(--pv-font-weight-medium);
+  text-decoration: none;
+}
+
+// Reserve the bar's height so the page doesn't jump while (re)loading.
+.progress {
+  height: var(--pv-space-1);
+  margin: calc(-1 * var(--pv-space-2)) 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--pv-space-4);
+  align-items: start;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tabs {
+  background: var(--pv-color-surface);
+  border: 1px solid var(--pv-color-border);
+  border-radius: var(--pv-radius-lg);
+  box-shadow: var(--pv-shadow-card);
+  overflow: hidden;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--pv-space-5);
+  height: var(--pv-space-5);
+  margin-left: var(--pv-space-2);
+  padding: 0 var(--pv-space-1);
+  box-sizing: border-box;
+  border-radius: var(--pv-space-3);
+  background: var(--pv-color-brand);
+  color: var(--pv-color-white);
+  font-size: var(--pv-font-size-sm);
+  font-weight: var(--pv-font-weight-bold);
+}

@@ -8,3 +8,8 @@ export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   providedIn: 'root',
   factory: () => 'http://localhost:5080/api/v1',
 });
+
+/** URL of one claim; the ID is encoded so it can never change the path. */
+export function claimUrl(baseUrl: string, claimId: string): string {
+  return `${baseUrl}/claims/${encodeURIComponent(claimId)}`;
+}

@@ -20,6 +20,11 @@ export const routes: Routes = [
         title: 'Caseload · Claims Workbench',
         loadComponent: () => import('./features/caseload/caseload-page').then((m) => m.CaseloadPage),
       },
+      {
+        path: 'claims/:id',
+        title: 'Claim · Claims Workbench',
+        loadComponent: () => import('./features/claim-detail/claim-detail-page').then((m) => m.ClaimDetailPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
