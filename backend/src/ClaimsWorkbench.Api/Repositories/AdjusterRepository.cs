@@ -19,4 +19,18 @@ public sealed class AdjusterRepository(ClaimsDbContext db) : IAdjusterRepository
             .Where(u => u.Id == userId)
             .Select(u => new UserRef(u.Id, u.FullName))
             .FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<AdjusterRow>> GetAdjustersAsync(CancellationToken ct) =>
+        await (from user in db.Users.AsNoTracking()
+               join userRole in db.UserRoles on user.Id equals userRole.UserId
+               join role in db.Roles on userRole.RoleId equals role.Id
+               where role.Name == Roles.Adjuster
+               orderby user.FullName
+               select new AdjusterRow(
+                   user.Id,
+                   user.FullName,
+                   user.Email ?? "",
+                   user.Markets,
+                   db.Claims.Count(c => c.AssignedAdjusterId == user.Id && c.Status != ClaimStatus.Closed)))
+            .ToListAsync(ct);
 }

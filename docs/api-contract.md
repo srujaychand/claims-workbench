@@ -338,13 +338,13 @@ Requires `If-Match`.
 ```json
 { "text": "Called claimant; photos to follow by Friday." }   // 1–2000 chars
 ```
-`201` → the created activity. No `If-Match` (append-only). Allowed in any status.
+`201` → the created activity. No `If-Match` (append-only). Allowed in any status. Text is trimmed; blank → `400`.
 
 ---
 
 ### 5.4 Documents
 
-#### `GET /api/v1/claims/{id}/documents`
+#### `GET /api/v1/claims/{id}/documents` — newest first
 ```json
 [
   {
@@ -362,13 +362,13 @@ Requires `If-Match`.
 #### `POST /api/v1/claims/{id}/documents` — `multipart/form-data`
 | Part | Rule |
 |---|---|
-| `file` | Required. Max **10 MB**. `application/pdf`, `image/jpeg` or `image/png`; extension must match |
+| `file` | Required, not empty. Max **10 MB**. `application/pdf` (`.pdf`), `image/jpeg` (`.jpg`/`.jpeg`) or `image/png` (`.png`); the extension must match the type, and the file's first bytes must match too (PDF/JPEG/PNG signature) |
 | `category` | Required `DocumentCategory` |
 
-`201` → the document metadata, with a `Location` header. `400` for a bad type or size. `422` if the claim is `Closed`. The file is stored under a generated name; the original name is metadata only.
+`201` → the document metadata, with a `Location` header pointing at its content. `400` for a bad type, extension, signature or size (a request body over ~11 MB is refused before it is read, also `400`). `422` if the claim is `Closed`. The file is stored under a generated name; the original name (path removed) is metadata only.
 
 #### `GET /api/v1/claims/{id}/documents/{documentId}/content`
-Streams the file with its `Content-Type` and `Content-Disposition: attachment; filename="…"`. The same claim access check applies.
+Streams the file with its `Content-Type`, `Content-Disposition: attachment; filename="…"` and `X-Content-Type-Options: nosniff`. The same claim access check applies. `404` if the document doesn't exist on this claim.
 
 ---
 
@@ -395,30 +395,26 @@ Streams the file with its `Content-Type` and `Content-Disposition: attachment; f
 { "repairerId": "…", "body": "…" }   // body 1–4000 chars
 ```
 - Delivered **synchronously** through `IRepairerGateway`; `status` is `Sent` in the response.
-- `400` if the repairer isn't in the claim's market. `422` if the claim is `Closed`.
+- Body is trimmed; blank → `400`. `400` if the repairer doesn't exist or isn't in the claim's market. `422` if the claim is `Closed`.
 - `201` → the message. Writes a `MessageSent` activity.
 
 #### `POST /api/v1/claims/{id}/messages/mark-read`
-Marks all unread inbound messages on the claim as read. `204`.
+Marks all unread inbound messages on the claim as read. `204`. Doesn't change the claim's version.
 
-#### `POST /api/v1/dev/claims/{id}/messages/inbound` — **Development environment only**
-Simulates a repairer reply for demos. The route is not registered outside Development.
-```json
-{ "repairerId": "…", "body": "Quote attached: £3,850 inc. VAT." }
-```
-`201` → the message. Writes a `MessageReceived` activity.
+Inbound (repairer → adjuster) messages come only from the seed data in v1; there is no endpoint to create them.
 
 ---
 
 ### 5.6 Reference data
 
 #### `GET /api/v1/repairers?market=UK`
+Any authenticated user. `market` is optional (all repairers when omitted; unknown value → `400`). Ordered by name.
 ```json
 [ { "id": "…", "name": "Northside Auto Body", "market": "UK", "email": "…", "phone": "…" } ]
 ```
 
 #### `GET /api/v1/adjusters` — Supervisor only
-For the reassign dropdown.
+For the reassign dropdown. Ordered by name. `openClaimCount` = claims assigned to them that aren't `Closed`.
 ```json
 [ { "id": "…", "name": "Priya Sharma", "email": "…", "markets": ["UK", "IE"], "openClaimCount": 12 } ]
 ```
@@ -430,4 +426,4 @@ For the reassign dropdown.
 
 ## 6. Deliberately not in v1
 
-Claim creation (claims arrive from a separate first-notice-of-loss system and are seeded here), reopening closed claims, deleting documents, notifications, reporting, refresh tokens. See `docs/FUTURE.md`.
+Claim creation (claims arrive from a separate first-notice-of-loss system and are seeded here), reopening closed claims, deleting documents, simulating inbound repairer replies, notifications, reporting, refresh tokens. See `docs/FUTURE.md`.

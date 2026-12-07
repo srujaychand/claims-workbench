@@ -55,7 +55,7 @@ Reports read from a **read replica or reporting views** so they don't load the t
 
 ## 3. Async delivery of repairer messages
 
-**Current state:** Messages are saved and marked `Sent` synchronously (decision: keep the build simple).
+**Current state:** Messages are saved and marked `Sent` synchronously (decision: keep the build simple). The gateway is called before the save, so a failed save after delivery can lead to a duplicate on resend. Inbound replies exist only in the seed data: the planned Development-only "simulate a repairer reply" endpoint was cut in step 7.
 
 **Future:** Save as `Pending` → the outbox worker delivers it through `IRepairerGateway` to the partner's API or email → `Sent` / `Failed`, with retries. Inbound replies arrive through a webhook (`POST /api/v1/integrations/repairers/messages`) authenticated per partner.
 

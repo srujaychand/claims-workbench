@@ -440,3 +440,46 @@ Offered a middle option: a few targeted query interfaces.
 **AI proposed:** System.Text.Json writes a derived type's own properties before inherited ones. Add `[JsonPropertyOrder(1)]` to the detail-only properties of `ClaimDetailDto`, so the inherited list fields (order 0) come first. The alternative was to stop inheriting and duplicate the list fields, which is more code to keep in step.
 **I decided:** Use the attribute. No contract change; the JSON now follows the contract §4 order.
 **Verified:** `GET /claims/{id}` keys are now in contract order: `id` … `lastActivityAt`, then `lossDate` … `version`.
+
+---
+
+## 2026-12-07 13:20 — Step 7: notes, documents, repairer messages, reference data
+
+**Asked:** Build step 7: activities/notes, documents, messages (with the dev inbound endpoint) and reference data.
+
+**AI did / proposed:**
+- Same layering as claims: `Activities`, `Documents`, `Messages` and `Reference` controllers (pass-through) → `I<X>Service` → `I<X>Repository`. Outside systems sit behind interfaces: `IFileStorage` (`LocalFileStorage`, under the git-ignored `storage/documents`) and `IRepairerGateway` (`FakeRepairerGateway`).
+- Every child endpoint goes through one shared check, `ClaimAccess.LoadAccessibleAsync`: 404 → 403, the same order and wording as the claim endpoints, over a small `ClaimAccessRow` projection.
+- **Child writes never touch the claim row.** Notes, documents, messages and mark-read only insert or update child rows, so the claim's `xmin` doesn't change and a concurrent editor gets no false 409 (CLAUDE.md §6). Verified: the version stayed the same across every child write. Each insert and its activity share one `SaveChangesAsync`.
+- **Documents:**
+  - The size, the allow-list and the extension must agree with the declared content type.
+  - **Added a file-signature check** (the first bytes must be a real PDF, JPEG or PNG). It's a few lines; without it a renamed executable passes the extension and content-type checks.
+  - Files are stored under a GUID "N" name. `LocalFileStorage` refuses any other name, as defence in depth.
+  - The original name has its path removed and is kept as metadata only.
+  - If the metadata save fails, the stored file is deleted.
+  - Downloads send `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+  - A document ID looked up through the wrong claim returns 404.
+- **Messages:** the repairer must work in the claim's market, and Closed claims return 422. The gateway is called before the save, so "Sent" is never stored for an undelivered message. The remaining risk (a duplicate if the save fails after delivery) is noted in FUTURE §3; an outbox fixes it. Mark-read is a single `ExecuteUpdate` on the message rows.
+- **Reference:** `GET /repairers` is open to any authenticated user, with an optional market filter. `GET /adjusters` is supervisor-only (attribute plus service check). `openClaimCount` counts claims that aren't Closed.
+
+**I decided:** **Cut the Development-only inbound endpoint** (`POST /dev/claims/{id}/messages/inbound`). **Overrode AI:** I had proposed a `[DevelopmentOnly]` controller attribute plus a controller-discovery hook to keep the route out of other environments. It's extra plumbing for a demo helper, and it's on HANDOFF's cut list. The seed already contains unread inbound messages, so the unread counts and mark-read still demo.
+- Contract: removed §5.5 inbound and added it to §6 "not in v1". FUTURE §3 and HANDOFF step 7 updated. The request DTO is renamed `SendMessageRequest`.
+
+**AI mistake caught during review:** I expected a body over the ~11 MB request cap to return 413. In fact MVC form binding refuses it before buffering and returns a 400 ValidationProblemDetails, which matches the contract ("400 for a bad type or size"). The comment and the test expectation were corrected, not the behaviour.
+
+**AI mistake caught before pushing:** The `.gitignore` rule `backend/**/storage/` (for uploaded files) also matched the `Infrastructure/Storage/` source folder, because macOS git ignores case. So `LocalFileStorage.cs` was left out of the first commit. The rule is now anchored to the uploads folder, the file is committed, and uploaded files are still ignored (checked with `git check-ignore`).
+
+**Process note:** At the user's request, files are now created and edited with the editor tools (reviewable diffs), not bash heredocs.
+
+**Verified:**
+- `dotnet build` (0 warnings), `dotnet test` 128/128.
+- End-to-end script: 44/44 checks.
+  - Timeline order and 403/404; note trimming and 400s.
+  - PDF/PNG upload, Location, download bytes and headers.
+  - Bad signature, mismatched extension, disallowed type, empty file, >10 MB and over-cap → 400; missing parts → camelCase 400.
+  - Closed → 422; cross-claim download → 404; GUID-only stored names.
+  - Message market/unknown/blank/length checks; mark-read → unread 0.
+  - Claim version unchanged; repairers filter; adjusters 200/403; dev route 404.
+- Logs: IDs, types and sizes only. No note text, file names, message bodies or emails.
+
+**Known gap:** No integration tests yet (CLAUDE.md §12 "if time allows").

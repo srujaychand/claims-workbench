@@ -12,6 +12,12 @@ public interface IClaimRepository
     /// <summary>Read-only claim with assigned adjuster and computed values, or null if it doesn't exist.</summary>
     Task<ClaimDetailData?> GetDetailAsync(Guid claimId, CancellationToken ct);
 
+    /// <summary>
+    /// The few fields needed to authorise work on a claim's children (notes, documents, messages),
+    /// or null if the claim doesn't exist.
+    /// </summary>
+    Task<ClaimAccessRow?> GetAccessRowAsync(Guid claimId, CancellationToken ct);
+
     /// <summary>The claim, tracked for changes (no navigations loaded), or null if it doesn't exist.</summary>
     Task<Claim?> GetForUpdateAsync(Guid claimId, CancellationToken ct);
 

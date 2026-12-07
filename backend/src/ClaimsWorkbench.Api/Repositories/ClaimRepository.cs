@@ -99,6 +99,12 @@ public sealed class ClaimRepository(ClaimsDbContext db) : IClaimRepository
         return new ClaimDetailData(claim, unread, lastActivity ?? claim.ReportedAt);
     }
 
+    public Task<ClaimAccessRow?> GetAccessRowAsync(Guid claimId, CancellationToken ct) =>
+        db.Claims.AsNoTracking()
+            .Where(c => c.Id == claimId)
+            .Select(c => new ClaimAccessRow(c.Id, c.ClaimNumber, c.AssignedAdjusterId, c.Status, c.Market))
+            .FirstOrDefaultAsync(ct);
+
     public Task<Claim?> GetForUpdateAsync(Guid claimId, CancellationToken ct) =>
         db.Claims.FirstOrDefaultAsync(c => c.Id == claimId, ct);
 

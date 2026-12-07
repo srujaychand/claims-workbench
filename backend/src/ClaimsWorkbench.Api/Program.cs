@@ -5,7 +5,9 @@ using ClaimsWorkbench.Api.Common.Logging;
 using ClaimsWorkbench.Api.Domain;
 using ClaimsWorkbench.Api.Infrastructure;
 using ClaimsWorkbench.Api.Infrastructure.Policies;
+using ClaimsWorkbench.Api.Infrastructure.Repairers;
 using ClaimsWorkbench.Api.Infrastructure.Seed;
+using ClaimsWorkbench.Api.Infrastructure.Storage;
 using ClaimsWorkbench.Api.Repositories;
 using ClaimsWorkbench.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -69,7 +71,19 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
 builder.Services.AddScoped<IAdjusterRepository, AdjusterRepository>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
+builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+builder.Services.AddScoped<IReferenceService, ReferenceService>();
+builder.Services.AddScoped<IRepairerRepository, RepairerRepository>();
+
+// Outside systems behind interfaces (CLAUDE.md §4)
 builder.Services.AddScoped<IPolicyService, SeededPolicyService>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddSingleton<IRepairerGateway, FakeRepairerGateway>();
 
 builder.Services.AddSingleton(MarketCatalog.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<DevDataSeeder>();

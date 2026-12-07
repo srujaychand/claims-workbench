@@ -1,6 +1,7 @@
 using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Results;
 using ClaimsWorkbench.Api.Domain;
+using ClaimsWorkbench.Api.Repositories;
 
 namespace ClaimsWorkbench.Api.Services;
 
@@ -27,6 +28,18 @@ public static class ClaimAccess
     /// for a Supervisor. Passed to repositories so they never decide visibility themselves.
     /// </summary>
     public static Guid? CaseloadScope(CurrentUser user) => user.IsSupervisor ? null : user.Id;
+
+    /// <summary>
+    /// For endpoints on a claim's children: 404 if the claim doesn't exist, 403 if the user may not work on
+    /// it, otherwise the claim's access row. Same order and wording as the claim endpoints.
+    /// </summary>
+    public static async Task<ServiceResult<ClaimAccessRow>> LoadAccessibleAsync(
+        this IClaimRepository claims, CurrentUser user, Guid claimId, CancellationToken ct)
+    {
+        var claim = await claims.GetAccessRowAsync(claimId, ct);
+        if (claim is null) return ClaimErrors.NotFound(claimId);
+        return Check(user, claim.AssignedAdjusterId, claim.ClaimNumber) is { } denied ? denied : claim;
+    }
 }
 
 /// <summary>Claim errors with the titles and wording from docs/api-contract.md §1.</summary>

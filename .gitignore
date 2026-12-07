@@ -13,8 +13,9 @@ dist/
 .angular/
 coverage/
 
-# Uploaded documents (local file storage)
-backend/**/storage/
+# Uploaded documents (local file storage, FileStorage:RootPath). Anchored: on case-insensitive
+# file systems "storage/" would also match the Infrastructure/Storage source folder.
+backend/src/ClaimsWorkbench.Api/storage/
 uploads/
 
 # Environment and secrets
