@@ -2,10 +2,69 @@
 
 A unified workbench for claims adjusters to manage their caseload, review claim details, move claims through their lifecycle, attach documents and communicate with partner repairers.
 
-- **Backend:** ASP.NET Core (.NET 10), EF Core, PostgreSQL
-- **Frontend:** Angular (standalone components, TypeScript)
+- **Backend:** ASP.NET Core (.NET 10), EF Core, PostgreSQL 17, ASP.NET Core Identity + JWT (in an HttpOnly cookie)
+- **Frontend:** Angular 22 (standalone components, signals, TypeScript strict), Angular Material
 
-> Run instructions will be added once the backend and frontend are scaffolded.
+## Prerequisites
+
+- .NET 10 SDK
+- Node.js 22 or later (developed on 24) and npm
+- Docker (for PostgreSQL)
+
+## Run locally
+
+Three terminals, from the repository root.
+
+**1. Database** (PostgreSQL 17 on `localhost:5432`, dev-only credentials in `docker-compose.yml`):
+
+```bash
+docker compose up -d
+```
+
+**2. API** (http://localhost:5080). In Development it applies migrations and seeds demo data on startup:
+
+```bash
+dotnet run --project backend/src/ClaimsWorkbench.Api
+```
+
+Check it with http://localhost:5080/health.
+
+**3. Frontend** (http://localhost:4200):
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Open http://localhost:4200 and sign in with one of the seed accounts below.
+
+The API allows CORS only from `http://localhost:4200`, and the frontend calls the API at `http://localhost:5080/api/v1`. Keep these ports, or change both `Cors:AllowedOrigins` in `appsettings.Development.json` and `API_BASE_URL` in `frontend/src/app/core/api/api-config.ts`.
+
+### Try it
+
+- **As an adjuster** (e.g. Priya): the caseload shows only your claims, with overview counts, filters, sort and paging. Open a claim to edit details, change status, add a note, upload/download a document and message a repairer.
+- **As a supervisor** (e.g. Sarah): the caseload shows all claims and an Adjuster filter; open a claim to assign or reassign it.
+- **Conflict handling:** open the same claim as two users (e.g. a second browser profile), save in one, then save in the other. The second sees "This claim was updated by someone else", the latest data is loaded, and only the fields they changed are kept.
+
+## Tests and builds
+
+```bash
+dotnet test backend
+```
+
+```bash
+cd frontend && npm test -- --watch=false && npm run build
+```
+
+Backend: xUnit tests for the claim state machine (every allowed and rejected transition, reason and amount rules), claim access rules, token creation and log masking. Frontend: Vitest tests for caseload query parsing and the claim form rules.
+
+## Session and security notes
+
+- Login sets an **HttpOnly session cookie** (`pv_access`, `SameSite=Strict`, `Path=/api`, 60 minutes). JavaScript never sees the token. There are no refresh tokens: after 60 minutes you sign in again.
+- The JWT signing key and database password in `appsettings.Development.json` are **dev-only**. Outside Development, supply `Jwt:SigningKey` and `ConnectionStrings:Claims` through environment variables or a secret store (e.g. `Jwt__SigningKey`). The cookie is `Secure` unless `Jwt:CookieSecure` is `false`, which only the Development settings do for plain-HTTP localhost.
+- Uploaded documents are stored under `backend/src/ClaimsWorkbench.Api/storage/` with generated names (git-ignored).
+- Every response carries an `X-Trace-Id` header; error messages in the UI show the same value as "Reference: …".
 
 ## Development seed accounts
 

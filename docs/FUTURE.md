@@ -79,7 +79,8 @@ SLA rules per **market** and **loss type** (e.g. motor claims in market X must b
 
 ## 6. Security hardening
 
-- Refresh tokens with rotation, or a move to httpOnly cookie auth with CSRF protection
+- Refresh tokens with rotation (the session is already an HttpOnly `SameSite=Strict` cookie, which blocks cross-site requests; add an anti-forgery token if the cookie ever needs `SameSite=Lax`)
+- Server-side session revocation: today logout only clears the cookie, so a copied token stays valid until it expires (60 min). A token denylist or a security-stamp check would close this.
 - External identity provider (Entra ID / Keycloak) with SSO
 - Field-level audit (who changed which field, old value → new value)
 - Per-market data access rules (an adjuster sees only their markets' claims)

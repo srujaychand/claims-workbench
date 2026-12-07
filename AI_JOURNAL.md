@@ -693,3 +693,23 @@ The generator also copied the upload form's `category` comment onto the whole re
 **AI pushed back on:** option (c).
 **I decided:** (a) clearer labels only. The policy card shows "Approved loss (before excess)". The approve dialog field is "Approved loss (before excess)", with the hint "The £X excess is deducted from this. Coverage limit: £Y". No contract or backend change.
 **Why:** the model is right; only the wording was ambiguous. Moving net payable to the API isn't worth a contract change inside the time box.
+
+## 2026-12-07 21:22 — Step 11: README and Definition of Done check
+**Asked:** step 11: README run instructions, journal update, final check against the Definition of Done.
+**AI proposed:**
+- README: prerequisites; three commands (`docker compose up -d`, `dotnet run --project backend/src/ClaimsWorkbench.Api`, `npm install && npm start`); the fixed ports and where to change them (CORS origin + `API_BASE_URL`); a short "Try it" walkthrough per role, including how to see a 409; test commands; session and secret notes (cookie, dev-only key, `Jwt__SigningKey` / `ConnectionStrings__Claims` outside Development, `CookieSecure`).
+- HANDOFF: mark steps 1–11 done, close the commit-author item (all commits are the developer's), list the known gaps.
+- FUTURE §6: the old "move to httpOnly cookie auth" item is done, so replace it with refresh tokens and server-side revocation (logout only clears the cookie today).
+**AI mistakes caught during review:**
+- The first README draft named the connection string `ConnectionStrings:ClaimsDb`; it is `ConnectionStrings:Claims`. Fixed after checking `appsettings.json`.
+- The AI checked that `dotnet run --project …` works **from the repo root** (settings load from the project folder): started a second API on port 5099 → `/health` Healthy, login 200, then stopped it.
+**Definition of Done (CLAUDE.md §13):**
+- ✅ Runs from the README: commands checked as above. The database was already running; the frontend start was checked through the running dev server.
+- ✅ Adjuster caseload: only their claims, overview counts, filters (verified in step 9 as Liam and Priya).
+- ✅ Claim detail: edit details, change status, add note, upload/download, message a repairer (verified in step 10).
+- ✅ Supervisor: sees all claims, assign/reassign (verified in steps 9–10 as Sarah).
+- ✅ Stale edit → 409 handled in the UI (verified in step 10 with a concurrent curl edit).
+- ✅ State machine tests pass: `dotnet test` 128/128; `ng test` 29/29; `ng build` passes (initial bundle under the 500 kB budget).
+- ✅ README, contract, FUTURE and journal up to date (no stale token/sessionStorage references found).
+**Not done (optional per §12):** integration tests for 403 (other adjuster's claim, adjuster assigning) and 409 (stale `If-Match`). These were checked by hand only.
+**I decided:** accept the README and docs as above.

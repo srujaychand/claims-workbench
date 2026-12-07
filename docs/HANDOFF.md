@@ -9,8 +9,9 @@ The design phase happened in a Claude chat session (22:28–23:35 IST, 2026-12-0
 - ✅ Domain model, scope, sync/async, service boundaries, contract ownership decided
 - ✅ `CLAUDE.md`, `docs/api-contract.md`, `docs/FUTURE.md`, `AI_JOURNAL.md` written and committed
 - ✅ Logging and tracing rules decided (`CLAUDE.md` §8a)
-- ⬜ No code yet
-- **Time left:** about 2 h 55 min of the 4-hour box
+- ✅ Build plan steps 1–11 done: backend API, Angular frontend, README run instructions (2026-12-07)
+- ✅ Definition of Done (`CLAUDE.md` §13) checked; see the last journal entry
+- ⬜ Optional, not done: integration tests for 403 / 409 (`CLAUDE.md` §12 "if time allows"); these paths were checked by hand with curl and in the browser
 
 ## Key decisions at a glance (details in the journal)
 
@@ -49,12 +50,8 @@ The design phase happened in a Claude chat session (22:28–23:35 IST, 2026-12-0
 
 ## Open items
 
-- **Commit author:** the first commits were made as "Claude <noreply@anthropic.com>". Rewrite to the developer's name/email before continuing:
-  ```bash
-  git -c user.name="Your Name" -c user.email="you@example.com" \
-    rebase --root --exec 'git commit --amend --no-edit --reset-author'
-  ```
-  then set `git config user.name` / `user.email` for the repo.
+- ~~Commit author~~: resolved; all commits now carry the developer as author.
+- Known gaps after the build: no unsaved-changes guard on the claim page; the Back link doesn't restore caseload filters; no server-side token revocation (logout clears the cookie only); net payable is a display calculation in the browser.
 
 ## Kickoff prompt for Claude Code
 
