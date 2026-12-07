@@ -3,9 +3,11 @@ using ClaimsWorkbench.Api.Common.Auth;
 using ClaimsWorkbench.Api.Common.Errors;
 using ClaimsWorkbench.Api.Common.Logging;
 using ClaimsWorkbench.Api.Domain;
-using ClaimsWorkbench.Api.Services;
 using ClaimsWorkbench.Api.Infrastructure;
+using ClaimsWorkbench.Api.Infrastructure.Policies;
 using ClaimsWorkbench.Api.Infrastructure.Seed;
+using ClaimsWorkbench.Api.Repositories;
+using ClaimsWorkbench.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -64,6 +66,9 @@ builder.Services.AddAuthorizationBuilder()
 // Feature services (controller → service → repository, CLAUDE.md §4)
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IClaimService, ClaimService>();
+builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
+builder.Services.AddScoped<IPolicyService, SeededPolicyService>();
 
 builder.Services.AddSingleton(MarketCatalog.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<DevDataSeeder>();

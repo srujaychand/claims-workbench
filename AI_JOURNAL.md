@@ -359,3 +359,32 @@ Offered a middle option: a few targeted query interfaces.
 **AI mistake caught during review:** While checking the caseload API, Priya's claims were only UnderReview/Approved/Settled, with nothing overdue or awaiting info. The seed picked the adjuster with `i % count`. Claims in one market are every 6th index, so for a two-adjuster market that index is always even, and one adjuster got every claim in it. Now it rotates on `i / 6`. Each adjuster gets 4–5 statuses, and most have overdue claims, which is what the adjuster demo needs.
 
 **Verified:** reseeded; per-adjuster distribution checked in psql (8–10 claims each, 0–3 overdue, 4–5 statuses).
+
+---
+
+## 2026-12-07 02:30 — Step 6a: claims read side (caseload, summary, detail)
+
+**Asked:** Build step 6 (claims list, summary, detail, PUT, transitions, assign). Committed in two parts: read side, then write side.
+
+**AI did / proposed:**
+- Layers: `ClaimsController` (pass-through) → `IClaimService`/`ClaimService` → `IClaimRepository`/`ClaimRepository` plus `IPolicyService` (outside system; `SeededPolicyService` in Infrastructure reads the seeded policies). `ClaimMapper` in `Mappers/`, DTOs in `Dtos/`, repository read models in `Repositories/ClaimReadModels.cs`.
+- **Visibility is decided in the service:** it builds a `ClaimScope` (adjuster → own claims; supervisor → all, or `assignedTo=<id>|unassigned`), and the repository only applies it. `assignedTo` is ignored for adjusters, as the contract says.
+- Caseload: filter, sort and page run in PostgreSQL with one projection.
+  - `priority` sorts by severity (CASE expression), not alphabetically.
+  - Ties are broken by claim number for stable paging.
+  - Closed claims are hidden unless the status filter includes `Closed`.
+  - Search is case-insensitive `ILIKE` with wildcards escaped, so `%` matches literally.
+  - `unreadMessageCount` and `lastActivityAt` come from subqueries over child tables, never from columns on the claim (CLAUDE.md §6).
+- **Summary:** aggregated in memory over a narrow projection (status, due date, unread count). It's simpler than one conditional-aggregate SQL query and fine for a caseload of hundreds; a SQL aggregate is the upgrade if supervisors' "all claims" grows large.
+- Computed flags (`isSlaOverdue`, `daysOpen`, due within 48h, awaiting adjuster, editable) live in `Domain/ClaimRules.cs`. The repository's SQL filter for `slaOverdue` uses the same definition (commented to keep them in step).
+- **Detail:** 404 → 403 (contract wording) → 200 with `ETag: "<xmin>"` = `version`. `allowedTransitions` = state machine targets; anyone who passes the access check may perform them (contract §2).
+- `ClaimId` is added to the log scope on claim endpoints (action filter), next to TraceId and UserId.
+
+**AI mistake caught during review:** Query-string validation keys were PascalCase (`PageSize`, `Status`). The step-5 camelCase fix only covers JSON bodies, so the query properties now carry `[FromQuery(Name = "…")]`.
+
+**Verified:**
+- `dotnet build` (0 warnings), `dotnet test` 128/128.
+- Adjuster caseload: only own claims, closed hidden unless requested, default SLA sort, `-priority` severity order, escaped search.
+- Errors: `pageSize=101`, bad sort, bad enum and bad `assignedTo` → 400 with camelCase keys; no token → 401.
+- Summary counts match psql (supervisor: 35 open, 8 overdue, 2 due in 48h, 10 unread).
+- Detail: own → 200 + ETag; another adjuster's → 403 with the exact message; supervisor → 200; unknown → 404. ClaimId and UserId in log scope.
