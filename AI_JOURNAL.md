@@ -639,3 +639,5 @@ The generator also copied the upload form's `category` comment onto the whole re
 - Dropdowns now size to their longest option (`MAT_SELECT_CONFIG` `panelWidth: null`, app-wide).
 **Why:** Stable overview counts are what a caseload needs, and two tiles are quick filters. Labelling fixes the confusion without a contract change.
 **Verified:** browser with the same URL: hint and "0 claims match your filters" shown; Adjuster options on one line; `ng build`, `ng test` 17/17.
+
+**Follow-up (user caught it):** the summary was still refetched on every filter, sort or page change. **AI mistake:** its resource params were `() => ({ assignedTo: this.query().assignedTo })`. That builds a new object on every query change, so the resource saw new params each time, even with `assignedTo` unchanged. Fix: a `computed` string for `assignedTo` (signals notify only when the value changes); the summary params read that. Verified in the network log: load → list + summary; sort → list only; SLA overdue toggle → list only.

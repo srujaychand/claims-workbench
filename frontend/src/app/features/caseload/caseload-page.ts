@@ -77,8 +77,14 @@ export class CaseloadPage {
     params: () => this.query(),
     stream: ({ params }) => this.claimsApi.list(params),
   });
+  /**
+   * The summary depends on assignedTo only. A separate string signal only notifies when the value really
+   * changes, so other filters, sort and paging don't refetch it. (Building the params object straight
+   * from query() would make a new object on every change and reload each time.)
+   */
+  private readonly summaryAssignedTo = computed(() => this.query().assignedTo ?? '');
   protected readonly summary = rxResource({
-    params: () => ({ assignedTo: this.query().assignedTo }),
+    params: () => ({ assignedTo: this.summaryAssignedTo() || undefined }),
     stream: ({ params }) => this.claimsApi.summary(params.assignedTo),
   });
   protected readonly adjusters = rxResource({
