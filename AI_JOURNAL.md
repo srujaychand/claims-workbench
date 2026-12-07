@@ -318,3 +318,15 @@ Offered a middle option: a few targeted query interfaces.
 - End to end against Postgres: login 200 with `expiresAt` in `…Z` and the user DTO (adjuster and supervisor); `/auth/me` 200.
 - Rejections: no token, bad token, wrong password and unknown user are identical 401 ProblemDetails; bad body → 400 with camelCase keys; lockout → 401 after 5 failures; `/health` anonymous 200.
 - Logs: UserId in scope on authenticated requests; no passwords, tokens or full emails.
+
+---
+
+## 2026-12-07 01:40 — Step 5b: claim access rules
+
+**AI did:** `Features/Claims/ClaimAccess.cs`, pure functions:
+- `Check(user, assignedAdjusterId, claimNumber)`: a Supervisor can access any claim; an Adjuster only claims assigned to them.
+- Otherwise 403 with the contract's wording: "Claim CLM-… is assigned to another adjuster.", or "…is not assigned to you." for an unassigned (New) claim. This follows my earlier decision to use 403 with a clear message rather than 404.
+- `CaseloadScope(user)` returns the adjuster ID a caseload query must be restricted to (null for a Supervisor). The service passes it to the repository, so **repositories never decide visibility**: the rule lives in one place in the service layer.
+- `ClaimErrors` holds the claim error titles and details from the contract. The claim service and repository use these in step 6.
+
+**Verified:** `dotnet build` (0 warnings), `dotnet test` 128/128. Access tests cover own claim, another adjuster's claim (exact 403 title/detail), unassigned claim, supervisor on assigned and unassigned, caseload scope and the 404 error kind.
